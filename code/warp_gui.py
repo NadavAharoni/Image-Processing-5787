@@ -2,10 +2,10 @@
 # You do not need to change this file, except for one line: after you create ex18.py (in the same folder),
 # remove the "#" from the line "# import ex18" below. Until then the window works, and shows OpenCV's result.
 # Run:
+#   python warp_gui.py                  (then press "Open image")
 #   python warp_gui.py <image_file>
 import base64
 import importlib
-import os
 import sys
 import time
 import tkinter as tk
@@ -18,7 +18,6 @@ import numpy as np
 ex18 = None
 # import ex18                                   # <-- remove the "#" when ex18.py exists (your functions warp_image_loop and warp_image)
 
-# DEFAULT_IMAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "ocean_300_400.jpg")
 MAX_WIDTH, MAX_HEIGHT = 520, 420              # the image is shrunk for display if it is larger
 
 
@@ -37,10 +36,11 @@ def reference_warp(img, angle_deg, scale_x, scale_y, shift_x, shift_y, interpola
 
 
 class WarpApp:
-    def __init__(self, root, image):
+    def __init__(self, root, image=None):
         self.root = root
         root.title("Exercise 18: warp_image")
-        self.original = image                  # the BGR image, as read by cv2.imread
+        self.original = image                  # the BGR image, as read by cv2.imread (None: no image yet)
+        self.photo = None                      # what is shown on the canvas now
 
         top = tk.Frame(root)
         top.pack(side=tk.TOP, fill=tk.X)
@@ -60,6 +60,7 @@ class WarpApp:
 
         self.canvas = tk.Canvas(root, bg="gray", width=MAX_WIDTH, height=MAX_HEIGHT)
         self.canvas.pack(fill=tk.BOTH, expand=True)
+        self.canvas.bind("<Configure>", lambda event: self.redraw())     # keep the image centered when the window is resized
 
         self.status = tk.Label(root, anchor="w", justify="left", fg="#222")
         self.status.pack(side=tk.BOTTOM, fill=tk.X)
@@ -107,6 +108,11 @@ class WarpApp:
     def update(self):
         if not hasattr(self, "ty"):            # the sliders are still being created
             return
+        if self.original is None:
+            self.photo = None
+            self.status.config(text='Press "Open image" to choose an image', fg="#222")
+            self.redraw()
+            return
         args = (self.original, self.angle.get(), self.sx.get(), self.sy.get(),
                 self.tx.get(), self.ty.get(), self.interp.get())
         who = self.source.get()
@@ -149,20 +155,25 @@ class WarpApp:
             img_bgr = cv2.resize(img_bgr, (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
         ok, png = cv2.imencode(".png", img_bgr)
         self.photo = tk.PhotoImage(data=base64.b64encode(png.tobytes()))   # kept, so it is not garbage collected
+        self.redraw()
+
+    def redraw(self):
+        """Draw the current image (or a hint) in the center of the canvas."""
         self.canvas.delete("all")
-        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        cx, cy = self.canvas.winfo_width() // 2, self.canvas.winfo_height() // 2
+        if self.photo is None:
+            self.canvas.create_text(cx, cy, text='Press "Open image"', fill="white", font=("TkDefaultFont", 14))
+        else:
+            self.canvas.create_image(cx, cy, anchor="center", image=self.photo)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print(f"Usage: {sys.argv[0]} <image_file>")
-        exit(1)
-
-    filename = sys.argv[1] 
-    img = cv2.imread(filename)
-    if img is None:
-        print(f"failed to read image from {filename}")
-        sys.exit(1)
+    img = None                                 # no image: the window starts empty, use "Open image"
+    if len(sys.argv) > 1:
+        img = cv2.imread(sys.argv[1])
+        if img is None:
+            print(f"failed to read image from {sys.argv[1]}")
+            sys.exit(1)
     root = tk.Tk()
     WarpApp(root, img)
     root.mainloop()

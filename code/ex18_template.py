@@ -1,5 +1,5 @@
 # Exercise 18: copy this file to ex18.py (in the same folder as warp_gui.py) and fill in the two functions.
-# Then remove the "#" from the line "# import ex18" in warp_gui.py, and run: python warp_gui.py <image_file>
+# Then remove the "#" from the line "# import ex18" in warp_gui.py, and run: python warp_gui.py
 import numpy as np
 
 
