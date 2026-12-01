@@ -127,6 +127,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#תרגיל-16-מיפוי-קדימה-ומיפוי-לאחור" id="toc-תרגיל-16-מיפוי-קדימה-ומיפוי-לאחור" class="nav-link" data-scroll-target="#תרגיל-16-מיפוי-קדימה-ומיפוי-לאחור">תרגיל 16 – מיפוי קדימה ומיפוי לאחור</a></li>
   <li><a href="#תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv" id="toc-תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv" class="nav-link" data-scroll-target="#תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv">תרגיל 17 – סיבוב תמונה: לולאה, NumPy ו-OpenCV</a></li>
+  <li><a href="#תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image" id="toc-תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image" class="nav-link" data-scroll-target="#תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image">תרגיל 18 – חלון עם מחוונים: הפונקציה warp_image</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -154,7 +155,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><strong>עודכן לאחרונה: 24.11.2026</strong></p>
+<p><strong>עודכן לאחרונה: 1.12.2026</strong></p>
 <p>התרגילים של הקורס ירוכזו בקובץ הזה. המטלות ב-moodle יהיו מתוך הקובץ הזה (למשל "תרגילים 1–6").</p>
 <p>הקובץ יעודכן במהלך הסמסטר.</p>
 <section id="הנחיות-כלליות" class="level1">
@@ -625,6 +626,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><p>בקובץ התשובות הסבירי את ההבדלים בזמני הריצה: למה הגרסה בלי לולאות מהירה כל כך יותר מהלולאה, אף שהיא עושה את אותו החישוב? ולמה OpenCV מהירה עוד יותר?</p></li>
 <li><p>הציגי זה לצד זה את אותו ריבוע של 40 × 40 פיקסלים מתוך התוצאה של השכן הקרוב ומתוך התוצאה הבילינארית. בחרי ריבוע שעובר בו הגבול בין התמונה המסובבת לבין הרקע השחור. הציגי עם <code dir="ltr">interpolation="nearest"</code>: אחרת Matplotlib מחליקה בעצמה את התמונה המוגדלת. בקובץ התשובות תארי את ההבדל, והסבירי ממה הוא נובע.</p></li>
 <li><p>בונוס: כתבי גרסה בלי לולאות של אינטרפולציה בילינארית, לפי השקף "Bilinear interpolation", והשווי אותה ל-<code>cv2.warpAffine</code>. בקובץ התשובות כתבי: מה ההפרש המקסימלי בין התוצאות, הרחק מהגבול של התמונה?</p></li>
+</ol>
+</section>
+<section id="תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image" class="level2">
+<h2 class="anchored" data-anchor-id="תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image">תרגיל 18 – חלון עם מחוונים: הפונקציה warp_image</h2>
+<p>את התשובות המילוליות של תרגיל זה כתבי בקובץ <code>ex18.docx</code> (או <code>ex18.md</code>). את התוכנית בקובץ <code>ex18.py</code>.</p>
+<p>בתרגיל הזה את כותבת רק פונקציה אחת, <code>warp_image</code>. חלון מוכן עם מחוונים (sliders) קורא לה בכל פעם שמזיזים מחוון, ומציג את התוצאה. החלון כתוב ב-Tkinter, שמגיעה עם Python, ואין צורך להבין את הקוד שלו.</p>
+<p>הכיני תיקייה, והעתיקי אליה מהתיקייה <code>code</code> של הקורס את הקבצים <code>warp_gui.py</code> ו-<code>ex18_template.py</code>. בתיקייה הזאת צרי עותק של <code>ex18_template.py</code> בשם <code>ex18.py</code>: זה הקובץ שאת ממלאת ומגישה. הריצי את החלון בטרמינל:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> warp_gui.py</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>התמונה בחלון עדיין לא משתנה, כי בקובץ <code>ex18.py</code> הפונקציה רק מעתיקה את התמונה. אחרי כל שינוי בקובץ <code>ex18.py</code>, לחצי על "Reload ex18.py" בחלון: אין צורך לסגור אותו ולפתוח אותו מחדש.</p>
+<ol type="1">
+<li><p>השלימי את הפונקציה <code>warp_image</code> בקובץ <code>ex18.py</code>, בלי לולאות, עם השכן הקרוב (<code>interpolation == "nearest"</code>): הפונקציה מגדילה או מקטינה את התמונה סביב המרכז שלה (<code>scale_x</code>, <code>scale_y</code>), מסובבת אותה סביב המרכז (<code>angle_deg</code>), ואז מזיזה אותה (<code>shift_x</code>, <code>shift_y</code>). השתמשי במיפוי לאחור, כמו בתרגילים 15 ו-17. הסיבוב הוא באותו כיוון של המטריצה R מתרגיל 15. אסור לקרוא ל-<code>cv2.warpAffine</code> בתוך <code>warp_image</code>: המטרה היא שאת תכתבי את החישוב. בדקי בחלון כל מחוון בנפרד, ואחר כך כמה מחוונים יחד.</p></li>
+<li><p>סמני בחלון את "Show OpenCV's result instead", והשווי בין התוצאה של OpenCV לבין התוצאה שלך, עם כמה ערכים של המחוונים. בקובץ התשובות כתבי:</p>
+<ul>
+<li>האם התמונות נראות אותו דבר? מה ההבדל, אם יש, ואיפה בתמונה הוא מופיע?</li>
+<li>הזמן שמוצג בתחתית החלון עבור <code>warp_image</code> ועבור OpenCV (לאותם ערכי מחוונים), והסבר קצר: למה OpenCV מהירה יותר?</li>
+</ul></li>
+<li><p>הוסיפי לפונקציה אינטרפולציה בילינארית (<code>interpolation == "bilinear"</code>), בלי לולאות, לפי השקף "Bilinear interpolation". בחרי בחלון את האפשרות bilinear והשווי שוב ל-OpenCV. בקובץ התשובות תארי מה ההבדל בין nearest ל-bilinear בשני מצבים: הגדלה פי 3 (שני המחוונים של Scale), והקטנה לכ-0.2. מה את רואה בקצוות של התמונה המסובבת? ולמה?</p></li>
+<li><p>סדר הפעולות: בסעיף 1 הגדלה נעשית לפני הסיבוב. החליפי זמנית את הסדר בקוד (סיבוב ואז הגדלה), הריצי "Reload", והגדירי Scale X על 2 ו-Scale Y על 1 עם סיבוב של 45 מעלות. בקובץ התשובות תארי מה השתנה בתמונה, והסבירי איזו מכפלה של מטריצות נותנת כל אחת מהתוצאות. החזירי את הסדר המקורי לפני ההגשה.</p></li>
+<li><p>בונוס: החליפי זמנית את החישוב בלולאה (גרסת ה-nearest, כמו בשקף "Backward mapping: a loop"). כמה זמן מוצג בחלון עכשיו, ואיך זה מרגיש כשמזיזים מחוון? בקובץ התשובות כתבי את הזמן, והסבירי מה זה אומר על קוד שצריך להגיב מהר למשתמש.</p></li>
 </ol>
 </section>
 </section>
