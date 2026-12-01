@@ -1,6 +1,16 @@
-# Exercise 18: copy this file to ex18.py (in the same folder as warp_gui.py) and fill in warp_image.
+# Exercise 18: copy this file to ex18.py (in the same folder as warp_gui.py) and fill in the two functions.
 # Then run: python warp_gui.py
 import numpy as np
+
+
+def warp_image_loop(img, angle_deg, scale_x, scale_y, shift_x, shift_y, interpolation):
+    """
+    The same as warp_image below, but with Python loops: one output pixel at a time, nearest neighbor.
+    It is enough to support interpolation == "nearest" (ignore the argument).
+    """
+    h, w = img.shape[:2]
+    # TODO: build the matrix M and its inverse (or copy them from warp_image), then loop over the output pixels.
+    return img.copy()     # for now: no change
 
 
 def warp_image(img, angle_deg, scale_x, scale_y, shift_x, shift_y, interpolation):

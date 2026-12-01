@@ -1,4 +1,4 @@
-# A small window with sliders for exercise 18. It calls YOUR function warp_image from ex18.py.
+# A small window with sliders for exercise 18. It calls YOUR functions warp_image_loop and warp_image from ex18.py.
 # You do not need to change this file. Put it in the same folder as ex18.py and run:
 #   python warp_gui.py                              (the default image: ../images/ocean_300_400.jpg)
 #   python warp_gui.py <image_file>
@@ -50,9 +50,11 @@ class WarpApp:
         for name in ("nearest", "bilinear"):
             tk.Radiobutton(top, text=name, variable=self.interp, value=name,
                            command=self.update).pack(side=tk.LEFT, padx=4)
-        self.use_opencv = tk.BooleanVar(value=False)
-        tk.Checkbutton(top, text="Show OpenCV's result instead", variable=self.use_opencv,
-                       command=self.update).pack(side=tk.LEFT, padx=8)
+        tk.Label(top, text="  Show:").pack(side=tk.LEFT)
+        self.source = tk.StringVar(value="warp_image")
+        for name in ("warp_image", "warp_image_loop", "OpenCV"):
+            tk.Radiobutton(top, text=name, variable=self.source, value=name,
+                           command=self.update).pack(side=tk.LEFT, padx=2)
 
         self.canvas = tk.Canvas(root, bg="gray", width=MAX_WIDTH, height=MAX_HEIGHT)
         self.canvas.pack(fill=tk.BOTH, expand=True)
@@ -104,16 +106,17 @@ class WarpApp:
                 self.tx.get(), self.ty.get(), self.interp.get())
         try:
             start = time.perf_counter()
-            if self.use_opencv.get():
+            who = self.source.get()
+            if who == "OpenCV":
                 out = reference_warp(*args)
-                who = "OpenCV"
+            elif who == "warp_image_loop":
+                out = ex18.warp_image_loop(*args)
             else:
                 out = ex18.warp_image(*args)
-                who = "warp_image"
             ms = (time.perf_counter() - start) * 1000
         except Exception:
             traceback.print_exc()
-            self.status.config(text="warp_image raised an error - see the terminal", fg="red")
+            self.status.config(text=f"{self.source.get()} raised an error - see the terminal", fg="red")
             return
         problem = self.check(out)
         if problem:
@@ -124,7 +127,7 @@ class WarpApp:
 
     def check(self, out):
         if not isinstance(out, np.ndarray):
-            return "warp_image must return a NumPy array"
+            return f"{self.source.get()} must return a NumPy array"
         if out.shape != self.original.shape:
             return f"The result has shape {out.shape}, expected {self.original.shape}"
         if out.dtype != np.uint8:
