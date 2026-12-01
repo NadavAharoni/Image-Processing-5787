@@ -583,11 +583,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>dy <span class="op">=</span> np.<span class="bu">round</span>(<span class="fl">1.5</span> <span class="op">*</span> ys).astype(<span class="bu">int</span>)</span>
 <span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>out[dy, dx] <span class="op">=</span> img                      <span class="co"># out: a black image of the new size</span></span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
 <p>שמרי גם מערך בוליאני <code>written</code> בגודל התוצאה, שבו True במקומות שנכתב בהם ערך. התוכנית מדפיסה כמה פיקסלים בתוצאה לא קיבלו ערך, מתוך כמה, ומציגה את המקור ואת התוצאה זו לצד זו.</p></li>
-<li><p>בקובץ התשובות הסבירי:</p>
-<ul>
-<li>למה בדיוק זה מספר הפיקסלים שלא קיבלו ערך? (רמז: כמה פיקסלים בתוצאה כן קיבלו ערך?)</li>
-<li>הוסיפי לתוכנית הדפסה של <code dir="ltr">np.round(1.5 * np.arange(8))</code>. אילו עמודות של התוצאה נשארו ריקות? ולמה 4.5 עוגל ל-4, אבל 1.5 עוגל ל-2? (חפשי מה עושה <code>np.round</code> עם מספר שמסתיים ב-0.5.)</li>
-</ul></li>
+<li><p>בקובץ התשובות הסבירי: למה בדיוק זה מספר הפיקסלים שלא קיבלו ערך? (רמז: כמה פיקסלים בתוצאה כן קיבלו ערך?)</p></li>
 <li><p>הוסיפי לתוכנית הגדלה פי 1.5 במיפוי לאחור (backward mapping), עם השכן הקרוב: כל פיקסל <code dir="ltr">(x, y)</code> של התוצאה מקבל את הערך של הפיקסל <code dir="ltr">(round(x / 1.5), round(y / 1.5))</code> של המקור. השתמשי ב-<code>np.clip</code> כדי לא לחרוג מגבולות המקור. הציגי את המקור ואת שתי התוצאות זו לצד זו, והדפיסי גם כאן כמה פיקסלים לא קיבלו ערך.</p>
 <p>בקובץ התשובות הסבירי: למה במיפוי לאחור אין "חורים"? וכמה פיקסלים של התוצאה, בממוצע, מקבלים את הערך של כל פיקסל של המקור?</p></li>
 <li><p>בונוס: הקטנה. צרי "לוח שחמט" שבו כל משבצת היא פיקסל אחד, והקטיני אותו פי 4 בשתי דרכים:</p>
@@ -635,13 +631,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>הכיני תיקייה, והעתיקי אליה מהתיקייה <code>code</code> של הקורס את הקבצים <code>warp_gui.py</code> ו-<code>ex18_template.py</code>. בתיקייה הזאת צרי עותק של <code>ex18_template.py</code> בשם <code>ex18.py</code>: זה הקובץ שאת ממלאת ומגישה. הריצי את החלון בטרמינל:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> warp_gui.py</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
 <p>החלון נפתח בלי תמונה: לחצי על "Open image" ובחרי קובץ של תמונה כלשהי. (אפשר גם לתת את שם הקובץ בשורת הפקודה: <code dir="ltr">python warp_gui.py &lt;image_file&gt;</code>.) בהתחלה החלון מציג רק את התוצאה של OpenCV, שהיא מימוש מוכן להשוואה, כי הקובץ <code>warp_gui.py</code> עדיין לא מייבא את <code>ex18.py</code>. כשהקובץ <code>ex18.py</code> קיים, פתחי את <code>warp_gui.py</code> והסירי את סימן ההערה <code dir="ltr">#</code> מהשורה <code dir="ltr"># import ex18</code>, והריצי שוב: התמונה בחלון עדיין לא משתנה, כי בקובץ <code>ex18.py</code> הפונקציות רק מעתיקות את התמונה. אחרי כל שינוי בקובץ <code>ex18.py</code>, לחצי על "Reload ex18.py" בחלון: אין צורך לסגור אותו ולפתוח אותו מחדש. בשורה העליונה של החלון בוחרים איזו פונקציה מציגים: <code>warp_image</code>, <code>warp_image_loop</code>, או OpenCV להשוואה.</p>
-<p>הפונקציות מגדילות או מקטינות את התמונה סביב המרכז שלה (<code>scale_x</code>, <code>scale_y</code>), מסובבות אותה סביב המרכז (<code>angle_deg</code>), ואז מזיזות אותה (<code>shift_x</code>, <code>shift_y</code>). הסיבוב הוא באותו כיוון של המטריצה R מתרגיל 15. השתמשי במיפוי לאחור, כמו בתרגילים 15 ו-17. אסור לקרוא ל-<code>cv2.warpAffine</code> בתוך הפונקציות שלך: המטרה היא שאת תכתבי את החישוב.</p>
+<p>הפונקציות מגדילות או מקטינות את התמונה סביב המרכז שלה (<code>scale_x</code>, <code>scale_y</code>), מסובבות אותה סביב המרכז (<code>angle_deg</code>), ואז מזיזות אותה (<code>shift_x</code>, <code>shift_y</code>). הסיבוב הוא באותו כיוון של המטריצה R מתרגיל 15. השתמשי במיפוי לאחור, כמו בשקפים. אסור לקרוא ל-<code>cv2.warpAffine</code> בתוך הפונקציות שלך: המטרה היא שאת תכתבי את החישוב.</p>
 <ol type="1">
 <li><p>השלימי את <code>warp_image_loop</code>: לולאה על כל פיקסל של התוצאה, עם השכן הקרוב, כמו בשקף "Backward mapping: a loop" (מספיק לתמוך ב-<code dir="ltr">interpolation == "nearest"</code>). בחרי בחלון "warp_image_loop" ובדקי כל מחוון בנפרד, ואחר כך כמה מחוונים יחד. כמה זמן מוצג בחלון? איך זה מרגיש כשמזיזים מחוון?</p></li>
 <li><p>השלימי את <code>warp_image</code>, בלי לולאות, עם השכן הקרוב, כמו בשקף "A vectorized warp". בחרי בחלון "warp_image", ובדקי שהתוצאה נראית בדיוק כמו של הלולאה (אפשר להוסיף בדיקה עם <code>np.array_equal</code>). בקובץ התשובות כתבי את זמני הריצה של שתי הפונקציות ושל OpenCV, לאותם ערכי מחוונים. למה הגרסה בלי לולאות מהירה כל כך יותר, אף שהיא עושה את אותו החישוב? ולמה OpenCV מהירה עוד יותר?</p></li>
-<li><p>בחרי בחלון OpenCV, והשווי בין התוצאה שלו לבין התוצאה שלך, עם כמה ערכים של המחוונים. בקובץ התשובות כתבי: האם התמונות נראות אותו דבר? מה ההבדל, אם יש, ואיפה בתמונה הוא מופיע?</p></li>
-<li><p>הוסיפי ל-<code>warp_image</code> אינטרפולציה בילינארית (<code dir="ltr">interpolation == "bilinear"</code>), בלי לולאות, לפי השקף "Bilinear interpolation". בחרי בחלון את האפשרות bilinear והשווי שוב ל-OpenCV. בקובץ התשובות תארי מה ההבדל בין nearest ל-bilinear בשני מצבים: הגדלה פי 3 (שני המחוונים של Scale), והקטנה לכ-0.2. מה את רואה בקצוות של התמונה המסובבת? ולמה?</p></li>
+<li><p>הוסיפי ל-<code>warp_image</code> הדפסה של הצורה וה-dtype של כל אחד מהביטויים הבאים. השמות הם כמו בשקף "A vectorized warp": אם בחרת שמות אחרים, הדפיסי את המשתנים המתאימים אצלך.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>ys</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>coords</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>sx</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>c</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>inside</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>img[r[inside], c[inside]]</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הדפיסי כל ביטוי בשורה משלו, בפורמט הבא:</p>
+<pre class="text"><code>&lt;expression&gt;: shape: &lt;shape&gt;, dtype: &lt;dtype&gt;</code></pre>
+<p>ההדפסות מופיעות בטרמינל שממנו הרצת את החלון, בכל פעם שמזיזים מחוון. בקובץ התשובות כתבי טבלה: מה מכיל כל אחד מהביטויים? מה המספר הראשון בצורה של הביטוי האחרון, ולמה הוא משתנה כשמזיזים את מחוון הסיבוב?</p></li>
+<li><p>בחרי בחלון OpenCV, והשווי בין התוצאה שלו לבין התוצאה שלך, עם כמה ערכים של המחוונים. בקובץ התשובות כתבי: האם התמונות נראות אותו דבר? מה ההבדל, אם יש, ואיפה בתמונה הוא מופיע?</p>
+<p>אחר כך, עדיין בחלון OpenCV, עברי בין nearest לבין bilinear. בקובץ התשובות תארי מה ההבדל ביניהם בשני מצבים: הגדלה פי 3 (שני המחוונים של Scale), והקטנה לכ-0.2. מה את רואה בקצוות של התמונה המסובבת? ולמה?</p></li>
 <li><p>סדר הפעולות: בסעיף 2 הגדלה נעשית לפני הסיבוב. החליפי זמנית את הסדר ב-<code>warp_image</code> (סיבוב ואז הגדלה), הריצי "Reload", והגדירי Scale X על 2 ו-Scale Y על 1 עם סיבוב של 45 מעלות. בקובץ התשובות תארי מה השתנה בתמונה, והסבירי איזו מכפלה של מטריצות נותנת כל אחת מהתוצאות. החזירי את הסדר המקורי לפני ההגשה.</p></li>
+<li><p>בונוס: הוסיפי ל-<code>warp_image</code> אינטרפולציה בילינארית (<code dir="ltr">interpolation == "bilinear"</code>), בלי לולאות, לפי השקף "Bilinear interpolation". בחרי בחלון את האפשרות bilinear, והשווי את התוצאה שלך לתוצאה של OpenCV עם bilinear.</p></li>
 </ol>
 </section>
 </section>
