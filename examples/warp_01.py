@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as plt_patches
 
 if len(sys.argv) != 2:
-    print("Usage: python ex04.py <string>")
+    print(f"Usage: python {sys.argv[0]} <image_file>")
     exit(1)
 
 print(f"Image file: {sys.argv[1]}")
