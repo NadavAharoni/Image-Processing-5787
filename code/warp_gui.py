@@ -1,6 +1,7 @@
 # A small window with sliders for exercise 18. It calls YOUR functions warp_image_loop and warp_image from ex18.py.
-# You do not need to change this file. Put it in the same folder as ex18.py and run:
-#   python warp_gui.py                              (the default image: ../images/ocean_300_400.jpg)
+# You do not need to change this file, except for one line: after you create ex18.py (in the same folder),
+# remove the "#" from the line "# import ex18" below. Until then the window works, and shows OpenCV's result.
+# Run:
 #   python warp_gui.py <image_file>
 import base64
 import importlib
@@ -14,9 +15,10 @@ from tkinter import filedialog
 import cv2
 import numpy as np
 
-import ex18                                   # your file, with the function warp_image
+ex18 = None
+# import ex18                                   # <-- remove the "#" when ex18.py exists (your functions warp_image_loop and warp_image)
 
-DEFAULT_IMAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "ocean_300_400.jpg")
+# DEFAULT_IMAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images", "ocean_300_400.jpg")
 MAX_WIDTH, MAX_HEIGHT = 520, 420              # the image is shrunk for display if it is larger
 
 
@@ -51,7 +53,7 @@ class WarpApp:
             tk.Radiobutton(top, text=name, variable=self.interp, value=name,
                            command=self.update).pack(side=tk.LEFT, padx=4)
         tk.Label(top, text="  Show:").pack(side=tk.LEFT)
-        self.source = tk.StringVar(value="warp_image")
+        self.source = tk.StringVar(value="warp_image" if ex18 else "OpenCV")
         for name in ("warp_image", "warp_image_loop", "OpenCV"):
             tk.Radiobutton(top, text=name, variable=self.source, value=name,
                            command=self.update).pack(side=tk.LEFT, padx=2)
@@ -87,6 +89,9 @@ class WarpApp:
 
     def reload_code(self):
         """Re-read ex18.py after you edited it, without closing the window."""
+        if ex18 is None:
+            self.status.config(text='Remove the "#" from the line "# import ex18" in warp_gui.py, then run it again', fg="red")
+            return
         try:
             importlib.reload(ex18)
         except Exception:
@@ -104,9 +109,12 @@ class WarpApp:
             return
         args = (self.original, self.angle.get(), self.sx.get(), self.sy.get(),
                 self.tx.get(), self.ty.get(), self.interp.get())
+        who = self.source.get()
+        if who != "OpenCV" and ex18 is None:
+            self.status.config(text='Remove the "#" from the line "# import ex18" in warp_gui.py, then run it again', fg="red")
+            return
         try:
             start = time.perf_counter()
-            who = self.source.get()
             if who == "OpenCV":
                 out = reference_warp(*args)
             elif who == "warp_image_loop":
@@ -146,7 +154,11 @@ class WarpApp:
 
 
 if __name__ == "__main__":
-    filename = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_IMAGE
+    if len(sys.argv) < 2:
+        print(f"Usage: {sys.argv[0]} <image_file>")
+        exit(1)
+
+    filename = sys.argv[1] 
     img = cv2.imread(filename)
     if img is None:
         print(f"failed to read image from {filename}")
