@@ -1914,7 +1914,7 @@ for y in range(h_out):
 ```
 
 - The same idea as our loop, in compiled code (about 0.3 ms instead of 1000 ms).
-- With `INTER_NEAREST` it gives exactly our result (checked on a 400 × 300 image).
+- With `INTER_NEAREST` it gives exactly our result.
   With bilinear, at most 2 gray levels apart inside the image.
 - It uses **indices as positions**: `(0, 0)` is the center of the top-left pixel.
 
@@ -2087,7 +2087,7 @@ def filter_loop(img, kernel):
 ```
 
 - The output is smaller than the image (more on this soon).
-- Same result as `cv2.filter2D` (checked on a 400 × 300 image, away from the border).
+- Same result as `cv2.filter2D`, away from the border.
 
 ## Which pixel is out[r, c]?
 
@@ -2107,7 +2107,7 @@ for r in range(1, h - 1):                         # skip the first and last row
 ```
 
 - Now `out[r, c]` belongs to `img[r, c]`. The output has the size of the image, and its border stays 0.
-- The same numbers, one pixel over: only the indexing changed (checked on a 400 × 300 image).
+- The same numbers, one pixel over: only the indexing changed.
 - With padding (later), the first loop gives this too.
 
 ## Boundaries: the output is smaller

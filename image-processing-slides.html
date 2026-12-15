@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 16:05</p>
+  <p class="date">2026-12-15 16:10</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2335,7 +2335,7 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <span id="cb57-5"><a href="" aria-hidden="true" tabindex="-1"></a>        out[y, x] <span class="op">=</span> interpolate(src, sx, sy)   <span class="co"># outside the image: the border value</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>The same idea as our loop, in compiled code (about 0.3 ms instead of 1000 ms).</li>
-<li>With <code>INTER_NEAREST</code> it gives exactly our result (checked on a 400 × 300 image). With bilinear, at most 2 gray levels apart inside the image.</li>
+<li>With <code>INTER_NEAREST</code> it gives exactly our result. With bilinear, at most 2 gray levels apart inside the image.</li>
 <li>It uses <strong>indices as positions</strong>: <code>(0, 0)</code> is the center of the top-left pixel.</li>
 </ul>
 </section>
@@ -2526,7 +2526,7 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <span id="cb61-9"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>The output is smaller than the image (more on this soon).</li>
-<li>Same result as <code>cv2.filter2D</code> (checked on a 400 × 300 image, away from the border).</li>
+<li>Same result as <code>cv2.filter2D</code>, away from the border.</li>
 </ul>
 </section>
 <section id="which-pixel-is-outr-c" class="slide level2">
@@ -2546,7 +2546,7 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <span id="cb62-5"><a href="" aria-hidden="true" tabindex="-1"></a>        out[r, c] <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Now <code>out[r, c]</code> belongs to <code>img[r, c]</code>. The output has the size of the image, and its border stays 0.</li>
-<li>The same numbers, one pixel over: only the indexing changed (checked on a 400 × 300 image).</li>
+<li>The same numbers, one pixel over: only the indexing changed.</li>
 <li>With padding (later), the first loop gives this too.</li>
 </ul>
 </section>
@@ -2733,7 +2733,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 16:05</p>
+<p>Digital Image Processing · updated 2026-12-15 16:10</p>
 </div>
 </div></div>
 
