@@ -2204,8 +2204,31 @@ $$
 
 ![](media/conv_kernels_blur.png){.nostretch height=190}
 
-- Gaussian: the center counts more than the neighbors. 5 × 5: `np.outer([1, 4, 6, 4, 1], [1, 4, 6, 4, 1]) / 256`.
-- A bigger kernel blurs more, and costs more: `k²` multiplications per pixel.
+- Box: the average of the 9 pixels. Gaussian: the center counts more than its neighbors.
+- A bigger kernel blurs more (15 × 15 on the right).
+
+## Gaussian 5 × 5
+
+$$
+\frac{1}{256}
+\begin{bmatrix}
+1 & 4 & 6 & 4 & 1 \\
+4 & 16 & 24 & 16 & 4 \\
+6 & 24 & 36 & 24 & 6 \\
+4 & 16 & 24 & 16 & 4 \\
+1 & 4 & 6 & 4 & 1
+\end{bmatrix}
+$$
+
+- The center counts most (36), the corners least (1).
+- The weights add up to 256, so we divide by 256: the brightness stays the same.
+- A 5 × 5 kernel costs 25 multiplications per pixel; 3 × 3 costs 9.
+
+## Blur: step by step
+
+![](media/kstep_blur.png){.nostretch height=330}
+
+- Each output pixel is the average of its 3 × 3 window: the bright line spreads to its neighbors.
 
 ## Kernels: sharpen
 
@@ -2217,6 +2240,13 @@ $$
 
 - The pixel plus its difference from its 4 neighbors: edges get stronger.
 - The weights add up to 1: the brightness stays the same.
+
+## Sharpen: step by step
+
+![](media/kstep_sharpen.png){.nostretch height=330}
+
+- The line gets brighter (350) and its neighbors darker (−50): more contrast at the edge.
+- Below 0 or above 255: shown as black or white. To save it: `np.clip(out, 0, 255).astype(np.uint8)`.
 
 ## Kernels: edges
 
@@ -2231,6 +2261,13 @@ $$
 - The weights add up to 0: a flat area gives 0, an edge a large positive or negative value.
 - Here the result goes from −389 to +408. Shown with 0 as gray: `vmin=-120, vmax=120`.
 
+## Edges: step by step
+
+![](media/kstep_edges.png){.nostretch height=330}
+
+- The line gives +200, its neighbors −100: negative numbers.
+- To show them: 0 is gray, negative is darker, positive is brighter.
+
 ## Sobel kernels
 
 $$
@@ -2243,6 +2280,13 @@ $$
 - `Gy`: the bottom row minus the top row: **horizontal** edges.
 - The middle row (or column) counts twice: a difference, smoothed a little.
 - On a dark → bright step (0 → 100), `Gx` gives `400` on the edge and `0` elsewhere.
+
+## Sobel: step by step
+
+![](media/kstep_sobel_x.png){.nostretch height=330}
+
+- Left of the line it gets brighter to the right: +400. Right of the line it gets darker: −400.
+- On the line itself, left and right are equal: 0.
 
 ## Sobel: sign and magnitude
 

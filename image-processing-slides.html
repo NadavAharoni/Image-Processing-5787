@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 17:21</p>
+  <p class="date">2026-12-15 17:25</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2644,8 +2644,33 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 \]</span></p>
 <p><img data-src="media/conv_kernels_blur.png" class="" height="190"></p>
 <ul>
-<li>Gaussian: the center counts more than the neighbors. 5 × 5: <code>np.outer([1, 4, 6, 4, 1], [1, 4, 6, 4, 1]) / 256</code>.</li>
-<li>A bigger kernel blurs more, and costs more: <code>k²</code> multiplications per pixel.</li>
+<li>Box: the average of the 9 pixels. Gaussian: the center counts more than its neighbors.</li>
+<li>A bigger kernel blurs more (15 × 15 on the right).</li>
+</ul>
+</section>
+<section id="gaussian-5-5" class="slide level2">
+<h2>Gaussian 5 × 5</h2>
+<p><span class="math display">\[
+\frac{1}{256}
+\begin{bmatrix}
+1 &amp; 4 &amp; 6 &amp; 4 &amp; 1 \\
+4 &amp; 16 &amp; 24 &amp; 16 &amp; 4 \\
+6 &amp; 24 &amp; 36 &amp; 24 &amp; 6 \\
+4 &amp; 16 &amp; 24 &amp; 16 &amp; 4 \\
+1 &amp; 4 &amp; 6 &amp; 4 &amp; 1
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li>The center counts most (36), the corners least (1).</li>
+<li>The weights add up to 256, so we divide by 256: the brightness stays the same.</li>
+<li>A 5 × 5 kernel costs 25 multiplications per pixel; 3 × 3 costs 9.</li>
+</ul>
+</section>
+<section id="blur-step-by-step" class="slide level2">
+<h2>Blur: step by step</h2>
+<p><img data-src="media/kstep_blur.png" class="" height="330"></p>
+<ul>
+<li>Each output pixel is the average of its 3 × 3 window: the bright line spreads to its neighbors.</li>
 </ul>
 </section>
 <section id="kernels-sharpen" class="slide level2">
@@ -2657,6 +2682,14 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <ul>
 <li>The pixel plus its difference from its 4 neighbors: edges get stronger.</li>
 <li>The weights add up to 1: the brightness stays the same.</li>
+</ul>
+</section>
+<section id="sharpen-step-by-step" class="slide level2">
+<h2>Sharpen: step by step</h2>
+<p><img data-src="media/kstep_sharpen.png" class="" height="330"></p>
+<ul>
+<li>The line gets brighter (350) and its neighbors darker (−50): more contrast at the edge.</li>
+<li>Below 0 or above 255: shown as black or white. To save it: <code>np.clip(out, 0, 255).astype(np.uint8)</code>.</li>
 </ul>
 </section>
 <section id="kernels-edges" class="slide level2">
@@ -2672,6 +2705,14 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>Here the result goes from −389 to +408. Shown with 0 as gray: <code>vmin=-120, vmax=120</code>.</li>
 </ul>
 </section>
+<section id="edges-step-by-step" class="slide level2">
+<h2>Edges: step by step</h2>
+<p><img data-src="media/kstep_edges.png" class="" height="330"></p>
+<ul>
+<li>The line gives +200, its neighbors −100: negative numbers.</li>
+<li>To show them: 0 is gray, negative is darker, positive is brighter.</li>
+</ul>
+</section>
 <section id="sobel-kernels" class="slide level2">
 <h2>Sobel kernels</h2>
 <p><span class="math display">\[
@@ -2684,6 +2725,14 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <li><code>Gy</code>: the bottom row minus the top row: <strong>horizontal</strong> edges.</li>
 <li>The middle row (or column) counts twice: a difference, smoothed a little.</li>
 <li>On a dark → bright step (0 → 100), <code>Gx</code> gives <code>400</code> on the edge and <code>0</code> elsewhere.</li>
+</ul>
+</section>
+<section id="sobel-step-by-step" class="slide level2">
+<h2>Sobel: step by step</h2>
+<p><img data-src="media/kstep_sobel_x.png" class="" height="330"></p>
+<ul>
+<li>Left of the line it gets brighter to the right: +400. Right of the line it gets darker: −400.</li>
+<li>On the line itself, left and right are equal: 0.</li>
 </ul>
 </section>
 <section id="sobel-sign-and-magnitude" class="slide level2">
@@ -2762,7 +2811,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 17:21</p>
+<p>Digital Image Processing · updated 2026-12-15 17:25</p>
 </div>
 </div></div>
 
