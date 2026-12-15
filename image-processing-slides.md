@@ -2119,16 +2119,29 @@ for r in range(1, h - 1):                         # skip the first and last row
 
 ## Boundaries: padding
 
-![](media/conv_padding.png){.nostretch height=250}
+![](media/conv_padding.png){.nostretch height=300}
+
+- Add a frame of extra pixels around the image, then slide the kernel as before: the output has the size of the image.
+- Three ways to fill the frame: **zeros**, **copy the edge**, or **mirror**.
+
+## Boundaries: padding in code
 
 ```python
-padded = np.pad(img, 1, mode="edge")   # for a 3 x 3 kernel
+padded = np.pad(img, 1, mode="edge")   # a frame of 1 pixel, for a 3 x 3 kernel
 out = filter_loop(padded, kernel)      # the same size as img
 ```
 
-- For a `k × k` kernel, pad by `k // 2`. Zeros, copy the edge (replicate), or mirror (reflect).
-- Zeros darken the border of a blurred image; copying or mirroring does not.
-- `cv2.filter2D` mirrors by default (`BORDER_REFLECT_101`, the same as `mode="reflect"`).
+- For a `k × k` kernel, the frame is `k // 2` pixels wide: 1 for 3 × 3, 2 for 5 × 5.
+- `mode`: `"constant"` (zeros), `"edge"` (copy the edge), `"reflect"` (mirror).
+- `cv2.filter2D` pads by itself. By default it mirrors (`cv2.BORDER_REFLECT_101`, the same as `mode="reflect"`);
+  choose another way with `borderType=`.
+
+## Boundaries: zeros darken the border
+
+![](media/conv_zero_border.png){.nostretch height=330}
+
+- A 15 × 15 average: in the corner, only 8 × 8 = 64 of the 225 window pixels are inside the image, the rest are zeros.
+- So the average drops: about 119 → 42 in the corner. Mirroring fills the frame with similar values: about 116.
 
 ## Boundaries: the example
 
