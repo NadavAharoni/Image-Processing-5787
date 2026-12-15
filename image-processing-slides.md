@@ -2054,13 +2054,6 @@ window = img[r:r + 3, c:c + 3]       # 3 x 3 neighborhood (a view, no copy)
 value = np.sum(window * kernel)      # * is elementwise, not a matrix product
 ```
 
-## Which pixel is out[r, c]?
-
-![](media/conv_center.png){.nostretch height=320}
-
-- `out[r, c]` comes from the window `img[r:r + 3, c:c + 3]`, whose **center** is `img[r + 1, c + 1]`: the output is shifted by one pixel.
-- With padding (later), `out[r, c]` and `img[r, c]` are the same pixel again.
-
 ## Kernels: fractions and negative numbers
 
 $$
@@ -2093,8 +2086,29 @@ def filter_loop(img, kernel):
     return out
 ```
 
-- The output is smaller than the image. Why? (next slide)
+- The output is smaller than the image (more on this soon).
 - Same result as `cv2.filter2D` (checked on a 400 × 300 image, away from the border).
+
+## Which pixel is out[r, c]?
+
+![](media/conv_center.png){.nostretch height=320}
+
+- The loop puts the window's **top-left corner** at `(r, c)`: `out[r, c]` comes from `img[r:r + 3, c:c + 3]`, whose center is `img[r + 1, c + 1]`.
+- So `out[r, c]` belongs to the pixel `(r + 1, c + 1)`. This follows from how we wrote the loop.
+
+## Or: index by the center
+
+```python
+out = np.zeros((h, w))
+for r in range(1, h - 1):                         # skip the first and last row
+    for c in range(1, w - 1):
+        window = img[r - 1:r + 2, c - 1:c + 2]    # centered on (r, c)
+        out[r, c] = np.sum(window * kernel)
+```
+
+- Now `out[r, c]` belongs to `img[r, c]`. The output has the size of the image, and its border stays 0.
+- The same numbers, one pixel over: only the indexing changed (checked on a 400 × 300 image).
+- With padding (later), the first loop gives this too.
 
 ## Boundaries: the output is smaller
 
