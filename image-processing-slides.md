@@ -2039,7 +2039,7 @@ $$
 - Image processing and neural networks say "convolution" for both; `cv2.filter2D` and CNN libraries compute cross-correlation.
 - In this course: **convolution** = the sliding weighted sum.
 
-## The formula, and the NumPy
+## Formula and NumPy implementation
 
 For a 3 × 3 kernel:
 
