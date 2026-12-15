@@ -2143,18 +2143,26 @@ out = filter_loop(padded, kernel)      # the same size as img
 - A 15 × 15 average: in the corner, only 8 × 8 = 64 of the 225 window pixels are inside the image, the rest are zeros.
 - So the average drops: about 119 → 42 in the corner. Mirroring fills the frame with similar values: about 116.
 
-## Boundaries: the example
+## Boundary example: zeros
 
-The 4 × 4 example, padded to 6 × 6, gives a 4 × 4 output:
+![](media/conv_pad_zeros.png){.nostretch height=380}
 
-| | first row of the output | last row of the output |
-|---|---|---|
-| zeros | −306, −197, −195, 204 | 44, −91, −107, −4 |
-| mirror (reflect) | 7, 7, 7, 1 | −10, 17, −1, −7 |
-| copy the edge | 5, 5, 5, 2 | −17, −8, 1, −2 |
+- Orange: the frame, all zeros. The corner window (green) sees five zeros.
+- The dashed 2 × 2 never touches the frame: the same as without padding.
 
-- The inner 2 × 2 is the same in all three: `−101, −101, 80, 107`. Only the border changes.
-- Step by step: [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
+## Boundary example: mirror
+
+![](media/conv_pad_mirror.png){.nostretch height=380}
+
+- The frame mirrors the image around its first and last row and column (the edge itself is not repeated).
+- Only the border of the output changes; the dashed 2 × 2 stays the same.
+
+## Boundary example: copy the edge
+
+![](media/conv_pad_edge.png){.nostretch height=380}
+
+- The frame repeats the nearest pixel of the image.
+- Step by step, all three: [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
 
 ## 💡 Boundaries: other ideas
 

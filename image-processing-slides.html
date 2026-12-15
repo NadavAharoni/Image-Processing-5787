@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 16:13</p>
+  <p class="date">2026-12-15 16:15</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2584,38 +2584,28 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>So the average drops: about 119 → 42 in the corner. Mirroring fills the frame with similar values: about 116.</li>
 </ul>
 </section>
-<section id="boundaries-the-example" class="slide level2">
-<h2>Boundaries: the example</h2>
-<p>The 4 × 4 example, padded to 6 × 6, gives a 4 × 4 output:</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th></th>
-<th>first row of the output</th>
-<th>last row of the output</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>zeros</td>
-<td>−306, −197, −195, 204</td>
-<td>44, −91, −107, −4</td>
-</tr>
-<tr class="even">
-<td>mirror (reflect)</td>
-<td>7, 7, 7, 1</td>
-<td>−10, 17, −1, −7</td>
-</tr>
-<tr class="odd">
-<td>copy the edge</td>
-<td>5, 5, 5, 2</td>
-<td>−17, −8, 1, −2</td>
-</tr>
-</tbody>
-</table>
+<section id="boundary-example-zeros" class="slide level2">
+<h2>Boundary example: zeros</h2>
+<p><img data-src="media/conv_pad_zeros.png" class="" height="380"></p>
 <ul>
-<li>The inner 2 × 2 is the same in all three: <code>−101, −101, 80, 107</code>. Only the border changes.</li>
-<li>Step by step: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
+<li>Orange: the frame, all zeros. The corner window (green) sees five zeros.</li>
+<li>The dashed 2 × 2 never touches the frame: the same as without padding.</li>
+</ul>
+</section>
+<section id="boundary-example-mirror" class="slide level2">
+<h2>Boundary example: mirror</h2>
+<p><img data-src="media/conv_pad_mirror.png" class="" height="380"></p>
+<ul>
+<li>The frame mirrors the image around its first and last row and column (the edge itself is not repeated).</li>
+<li>Only the border of the output changes; the dashed 2 × 2 stays the same.</li>
+</ul>
+</section>
+<section id="boundary-example-copy-the-edge" class="slide level2">
+<h2>Boundary example: copy the edge</h2>
+<p><img data-src="media/conv_pad_edge.png" class="" height="380"></p>
+<ul>
+<li>The frame repeats the nearest pixel of the image.</li>
+<li>Step by step, all three: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
 </ul>
 </section>
 <section id="boundaries-other-ideas" class="slide level2">
@@ -2748,7 +2738,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 16:13</p>
+<p>Digital Image Processing · updated 2026-12-15 16:15</p>
 </div>
 </div></div>
 
