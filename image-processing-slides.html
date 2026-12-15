@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 16:15</p>
+  <p class="date">2026-12-15 16:18</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2414,12 +2414,16 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 </section>
 <section id="neighborhood-operations" class="slide level2">
 <h2>Neighborhood operations</h2>
+<p><img data-src="media/conv_kinds.png" class="" height="380"></p>
 <ul>
-<li>Point operations (brightness, contrast, <code>lut[img]</code>): the new pixel depends <strong>only on the same pixel</strong>.</li>
-<li>Geometry: pixels move; each new pixel is read from one place in the source.</li>
-<li>Now: the new value depends on the pixel <strong>and its neighbors</strong>.</li>
-<li>The tool: a small table of weights, the <strong>kernel</strong>, slid over the image.</li>
-<li>Blur, sharpen, edges: all of them are a kernel.</li>
+<li>New: each output pixel is computed from a small <strong>window</strong> of input pixels.</li>
+</ul>
+</section>
+<section id="one-tool-many-effects" class="slide level2">
+<h2>One tool, many effects</h2>
+<p><img data-src="media/conv_effects.png" class="" height="400"></p>
+<ul>
+<li>Each one is the same operation, with a different small table of weights: the <strong>kernel</strong>.</li>
 </ul>
 </section>
 <section id="the-kernel" class="slide level2">
@@ -2738,7 +2742,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 16:15</p>
+<p>Digital Image Processing · updated 2026-12-15 16:18</p>
 </div>
 </div></div>
 

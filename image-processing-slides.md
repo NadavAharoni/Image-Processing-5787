@@ -1971,11 +1971,15 @@ Rotating a 400 × 300 color image by 30°:
 
 ## Neighborhood operations
 
-- Point operations (brightness, contrast, `lut[img]`): the new pixel depends **only on the same pixel**.
-- Geometry: pixels move; each new pixel is read from one place in the source.
-- Now: the new value depends on the pixel **and its neighbors**.
-- The tool: a small table of weights, the **kernel**, slid over the image.
-- Blur, sharpen, edges: all of them are a kernel.
+![](media/conv_kinds.png){.nostretch height=380}
+
+- New: each output pixel is computed from a small **window** of input pixels.
+
+## One tool, many effects
+
+![](media/conv_effects.png){.nostretch height=400}
+
+- Each one is the same operation, with a different small table of weights: the **kernel**.
 
 ## The kernel
 
