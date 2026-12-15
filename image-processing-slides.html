@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 15:30</p>
+  <p class="date">2026-12-15 15:52</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2468,14 +2468,20 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 </section>
 <section id="the-formula-and-the-numpy" class="slide level2">
 <h2>The formula, and the NumPy</h2>
-<ul>
-<li>For a 3 × 3 kernel: <code>out[r, c] = Σ kernel[i, j] · img[r + i, c + j]</code>, for <code>i, j = 0, 1, 2</code>.</li>
-<li>In NumPy: slice the window, multiply, sum:</li>
-</ul>
+<p>For a 3 × 3 kernel:</p>
+<p><span class="math display">\[
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[i, j] \cdot \text{img}[r + i,\, c + j]
+\]</span></p>
+<p>In NumPy: slice the window, multiply, sum:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb60-1"><a href="" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> img[r:r <span class="op">+</span> <span class="dv">3</span>, c:c <span class="op">+</span> <span class="dv">3</span>]       <span class="co"># 3 x 3 neighborhood (a view, no copy)</span></span>
 <span id="cb60-2"><a href="" aria-hidden="true" tabindex="-1"></a>value <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)      <span class="co"># * is elementwise, not a matrix product</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="which-pixel-is-outr-c" class="slide level2">
+<h2>Which pixel is out[r, c]?</h2>
+<p><img data-src="media/conv_center.png" class="" height="320"></p>
 <ul>
-<li><code>out[r, c]</code> belongs to the <strong>center</strong> of its window: the pixel <code>(r + 1, c + 1)</code>.</li>
+<li><code>out[r, c]</code> comes from the window <code>img[r:r + 3, c:c + 3]</code>, whose <strong>center</strong> is <code>img[r + 1, c + 1]</code>: the output is shifted by one pixel.</li>
+<li>With padding (later), <code>out[r, c]</code> and <code>img[r, c]</code> are the same pixel again.</li>
 </ul>
 </section>
 <section id="kernels-fractions-and-negative-numbers" class="slide level2">
@@ -2698,7 +2704,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 15:30</p>
+<p>Digital Image Processing · updated 2026-12-15 15:52</p>
 </div>
 </div></div>
 

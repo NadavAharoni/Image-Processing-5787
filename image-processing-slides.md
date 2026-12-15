@@ -2021,15 +2021,25 @@ $$
 
 ## The formula, and the NumPy
 
-- For a 3 × 3 kernel: `out[r, c] = Σ kernel[i, j] · img[r + i, c + j]`, for `i, j = 0, 1, 2`.
-- In NumPy: slice the window, multiply, sum:
+For a 3 × 3 kernel:
+
+$$
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[i, j] \cdot \text{img}[r + i,\, c + j]
+$$
+
+In NumPy: slice the window, multiply, sum:
 
 ```python
 window = img[r:r + 3, c:c + 3]       # 3 x 3 neighborhood (a view, no copy)
 value = np.sum(window * kernel)      # * is elementwise, not a matrix product
 ```
 
-- `out[r, c]` belongs to the **center** of its window: the pixel `(r + 1, c + 1)`.
+## Which pixel is out[r, c]?
+
+![](media/conv_center.png){.nostretch height=320}
+
+- `out[r, c]` comes from the window `img[r:r + 3, c:c + 3]`, whose **center** is `img[r + 1, c + 1]`: the output is shifted by one pixel.
+- With padding (later), `out[r, c]` and `img[r, c]` are the same pixel again.
 
 ## Kernels: fractions and negative numbers
 
