@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 15:26</p>
+  <p class="date">2026-12-15 15:30</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2648,7 +2648,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 </section>
 <section id="sobel-an-image" class="slide level2">
 <h2>Sobel: an image</h2>
-<p><img data-src="media/sobel_image.png" class="" height="520"></p>
+<p><img data-src="media/sobel_image.png" class="" height="470"></p>
 </section>
 <section id="sobel-in-code" class="slide level2">
 <h2>Sobel: in code</h2>
@@ -2657,13 +2657,13 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <span id="cb64-3"><a href="" aria-hidden="true" tabindex="-1"></a>mag <span class="op">=</span> np.hypot(gx, gy)                     <span class="co"># sqrt(gx**2 + gy**2)</span></span>
 <span id="cb64-4"><a href="" aria-hidden="true" tabindex="-1"></a>plt.imshow(mag, cmap<span class="op">=</span><span class="st">"gray"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><code>cv2.CV_64F</code>: the output type, <code>float64</code>. On the parking image <code>gx</code> goes from −701 to 661.</li>
+<li><code>cv2.CV_64F</code>: the output type, <code>float64</code>. On the flower (half size) <code>gx</code> goes from −707 to 745.</li>
 <li>The same as <code>cv2.filter2D(gray.astype(np.float64), -1, Gx)</code>.</li>
 </ul>
 </section>
 <section id="sobel-why-float" class="slide level2">
 <h2>Sobel: why float?</h2>
-<p><img data-src="media/sobel_uint8.png" class="" height="300"></p>
+<p><img data-src="media/sobel_uint8.png" class="" height="340"></p>
 <ul>
 <li><code>cv2.filter2D(gray, -1, Gx)</code> with a <code>uint8</code> image gives a <code>uint8</code> result: negative values become 0 (saturation).</li>
 <li>Half of the edges disappear. Compute in <code>float</code>, then show <code>np.abs(gx)</code> or the magnitude.</li>
@@ -2698,7 +2698,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 15:26</p>
+<p>Digital Image Processing · updated 2026-12-15 15:30</p>
 </div>
 </div></div>
 

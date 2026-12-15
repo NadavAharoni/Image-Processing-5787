@@ -2178,7 +2178,7 @@ $$
 
 ## Sobel: an image
 
-![](media/sobel_image.png){.nostretch height=520}
+![](media/sobel_image.png){.nostretch height=470}
 
 ## Sobel: in code
 
@@ -2189,12 +2189,12 @@ mag = np.hypot(gx, gy)                     # sqrt(gx**2 + gy**2)
 plt.imshow(mag, cmap="gray")
 ```
 
-- `cv2.CV_64F`: the output type, `float64`. On the parking image `gx` goes from −701 to 661.
+- `cv2.CV_64F`: the output type, `float64`. On the flower (half size) `gx` goes from −707 to 745.
 - The same as `cv2.filter2D(gray.astype(np.float64), -1, Gx)`.
 
 ## Sobel: why float?
 
-![](media/sobel_uint8.png){.nostretch height=300}
+![](media/sobel_uint8.png){.nostretch height=340}
 
 - `cv2.filter2D(gray, -1, Gx)` with a `uint8` image gives a `uint8` result: negative values become 0 (saturation).
 - Half of the edges disappear. Compute in `float`, then show `np.abs(gx)` or the magnitude.
