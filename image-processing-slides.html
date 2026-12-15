@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 18:21</p>
+  <p class="date">2026-12-15 18:26</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2600,6 +2600,14 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>The dashed 2 × 2 never touches the frame: the same as without padding.</li>
 </ul>
 </section>
+<section id="boundary-example-zeros-and-a-blur" class="slide level2">
+<h2>Boundary example: zeros and a blur</h2>
+<p><img data-src="media/conv_pad_zeros_blur.png" class="" height="360"></p>
+<ul>
+<li>Near the border the window averages in zeros: corners see 5 (89), sides 3 (133). The border gets darker.</li>
+<li>With mirror or copy-the-edge padding the frame is 200 too, and the output stays 200 everywhere.</li>
+</ul>
+</section>
 <section id="boundary-example-mirror" class="slide level2">
 <h2>Boundary example: mirror</h2>
 <p><img data-src="media/conv_pad_mirror.png" class="" height="380"></p>
@@ -2851,7 +2859,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 18:21</p>
+<p>Digital Image Processing · updated 2026-12-15 18:26</p>
 </div>
 </div></div>
 

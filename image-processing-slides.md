@@ -2160,6 +2160,13 @@ out = filter_loop(padded, kernel)      # the same size as img
 - Orange: the frame, all zeros. The corner window (green) sees five zeros.
 - The dashed 2 × 2 never touches the frame: the same as without padding.
 
+## Boundary example: zeros and a blur
+
+![](media/conv_pad_zeros_blur.png){.nostretch height=360}
+
+- Near the border the window averages in zeros: corners see 5 (89), sides 3 (133). The border gets darker.
+- With mirror or copy-the-edge padding the frame is 200 too, and the output stays 200 everywhere.
+
 ## Boundary example: mirror
 
 ![](media/conv_pad_mirror.png){.nostretch height=380}
