@@ -129,6 +129,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv" id="toc-תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv" class="nav-link" data-scroll-target="#תרגיל-17-סיבוב-תמונה-לולאה-numpy-ו-opencv">תרגיל 17 – סיבוב תמונה: לולאה, NumPy ו-OpenCV</a></li>
   <li><a href="#תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image" id="toc-תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image" class="nav-link" data-scroll-target="#תרגיל-18-חלון-עם-מחוונים-הפונקציה-warp_image">תרגיל 18 – חלון עם מחוונים: הפונקציה warp_image</a></li>
   </ul></li>
+  <li><a href="#קונבולוציה-פעולות-על-סביבה-של-פיקסל" id="toc-קונבולוציה-פעולות-על-סביבה-של-פיקסל" class="nav-link" data-scroll-target="#קונבולוציה-פעולות-על-סביבה-של-פיקסל">קונבולוציה: פעולות על סביבה של פיקסל</a>
+  <ul class="collapse">
+  <li><a href="#תרגיל-19-מסננים-טשטוש-חידוד-וקצוות" id="toc-תרגיל-19-מסננים-טשטוש-חידוד-וקצוות" class="nav-link" data-scroll-target="#תרגיל-19-מסננים-טשטוש-חידוד-וקצוות">תרגיל 19 – מסננים: טשטוש, חידוד וקצוות</a></li>
+  </ul></li>
   </ul>
 </nav>
 </div>
@@ -155,7 +159,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><strong>עודכן לאחרונה: 1.12.2026</strong></p>
+<p><strong>עודכן לאחרונה: 15.12.2026</strong></p>
 <p>התרגילים של הקורס ירוכזו בקובץ הזה. המטלות ב-moodle יהיו מתוך הקובץ הזה (למשל "תרגילים 1–6").</p>
 <p>הקובץ יעודכן במהלך הסמסטר.</p>
 <section id="הנחיות-כלליות" class="level1">
@@ -649,6 +653,88 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>אחר כך, עדיין בחלון OpenCV, עברי בין nearest לבין bilinear. בקובץ התשובות תארי מה ההבדל ביניהם בשני מצבים: הגדלה פי 3 (שני המחוונים של Scale), והקטנה לכ-0.2. מה את רואה בקצוות של התמונה המסובבת? ולמה?</p></li>
 <li><p>סדר הפעולות: בסעיף 2 הגדלה נעשית לפני הסיבוב. החליפי זמנית את הסדר ב-<code>warp_image</code> (סיבוב ואז הגדלה), הריצי "Reload", והגדירי Scale X על 2 ו-Scale Y על 1 עם סיבוב של 45 מעלות. בקובץ התשובות תארי מה השתנה בתמונה, והסבירי איזו מכפלה של מטריצות נותנת כל אחת מהתוצאות. החזירי את הסדר המקורי לפני ההגשה.</p></li>
 <li><p>בונוס: הוסיפי ל-<code>warp_image</code> אינטרפולציה בילינארית (<code dir="ltr">interpolation == "bilinear"</code>), בלי לולאות, לפי השקף "Bilinear interpolation". בחרי בחלון את האפשרות bilinear, והשווי את התוצאה שלך לתוצאה של OpenCV עם bilinear.</p></li>
+</ol>
+</section>
+</section>
+<section id="קונבולוציה-פעולות-על-סביבה-של-פיקסל" class="level1">
+<h1>קונבולוציה: פעולות על סביבה של פיקסל</h1>
+<section id="תרגיל-19-מסננים-טשטוש-חידוד-וקצוות" class="level2">
+<h2 class="anchored" data-anchor-id="תרגיל-19-מסננים-טשטוש-חידוד-וקצוות">תרגיל 19 – מסננים: טשטוש, חידוד וקצוות</h2>
+<p>את התשובות המילוליות של תרגיל זה כתבי בקובץ <code>ex19.docx</code> (או <code>ex19.md</code>). את התוכנית בקובץ <code>ex19.py</code>.</p>
+<p>בתרגיל הזה כל פיקסל בתוצאה הוא סכום משוקלל של פיקסל במקור ושל השכנים שלו. טבלת המשקלים נקראת גרעין (kernel). כמו בשיעור, הפעולה נקראת כאן "קונבולוציה", אף שלא הופכים את הגרעין (השם המתמטי המדויק הוא cross-correlation).</p>
+<ol type="1">
+<li><p>בסעיף זה נפעיל קונבולוציה על מערך קטן, כדי לראות בדיוק איך מחושב כל ערך בתוצאה:</p>
+<p>נתונים מערך בגודל 5×5 ושני גרעינים בגודל 3×3:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>A <span class="op">=</span> np.array([[<span class="dv">10</span>,  <span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">40</span>, <span class="dv">40</span>],</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>              [<span class="dv">10</span>,  <span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">40</span>, <span class="dv">40</span>],</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>              [<span class="dv">10</span>,  <span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">40</span>, <span class="dv">40</span>],</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>              [<span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">10</span>, <span class="dv">40</span>, <span class="dv">40</span>],</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>              [<span class="dv">10</span>,  <span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">40</span>, <span class="dv">40</span>]], dtype<span class="op">=</span>np.uint8)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>box <span class="op">=</span> np.ones((<span class="dv">3</span>, <span class="dv">3</span>)) <span class="op">/</span> <span class="dv">9</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>sharpen <span class="op">=</span> np.array([[ <span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>,  <span class="dv">0</span>],</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>                    [<span class="op">-</span><span class="dv">1</span>,  <span class="dv">5</span>, <span class="op">-</span><span class="dv">1</span>],</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>                    [ <span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>,  <span class="dv">0</span>]])</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>כתבי תוכנית, ובה פונקציה <code dir="ltr">filter_loop(img, kernel)</code>, שעוברת בלולאה על כל המקומות שבהם הגרעין נכנס כולו בתוך התמונה, ומחזירה מערך מטיפוס <code>float64</code>. כך מחשבים ערך אחד של התוצאה:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># kh, kw: the size of the kernel</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> img[r:r <span class="op">+</span> kh, c:c <span class="op">+</span> kw]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>out[r, c] <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הפעילי את הפונקציה על A עם כל אחד משני הגרעינים, והדפיסי את התוצאה ואת ה-shape שלה.</p>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>כתבי את החישוב המלא, ביד, של שני ערכים: <code dir="ltr">out[0, 1]</code> עם <code>box</code>, ו-<code dir="ltr">out[2, 0]</code> עם <code>sharpen</code>. בדקי שקיבלת את מה שהתוכנית הדפיסה.</li>
+<li>מה גודל התוצאה, ולמה היא קטנה מ-A? מה יהיה גודל התוצאה של גרעין 5×5 על תמונה בגובה 400 וברוחב 300?</li>
+<li>מה קרה לערך 100, שבולט מעל השכנים שלו, בכל אחת משתי התוצאות?</li>
+<li>אילו ערכים בתוצאה של <code>sharpen</code> לא יכולים להישמר ב-<code>uint8</code>?</li>
+</ul></li>
+<li><p>בסעיף זה נבחן שיטות שונות לטיפול בשוליים של התמונה:</p>
+<p>כדי שהתוצאה תהיה בגודל של המקור, מוסיפים מסגרת סביב התמונה לפני החישוב (padding):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># the modes: "constant", "edge", "reflect"</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>padded <span class="op">=</span> np.pad(A, <span class="dv">1</span>, mode<span class="op">=</span><span class="st">"constant"</span>)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הוסיפי לתוכנית הדפסה של <code>padded</code> בכל אחת משלוש האפשרויות, ושל התוצאה של <code>filter_loop</code> עם <code>box</code> על כל אחת מהן.</p>
+<p>אחר כך הוסיפי לתוכנית קריאה של תמונה (שם הקובץ מועבר בשורת הפקודה), והמירי אותה לגווני אפור. טשטשי אותה בעזרת <code>filter_loop</code> וגרעין ממוצע בגודל 15×15, פעם עם מסגרת של אפסים (<code>constant</code>) ופעם עם <code>reflect</code>. הציגי את המקור ואת שתי התוצאות זו לצד זו, עם <code>vmin=0, vmax=255</code>. בחרי תמונה שהשוליים שלה בהירים, למשל <code>ocean_300_400.jpg</code>.</p>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>הסבירי במשפט אחד מאיפה מגיעים ערכי המסגרת בכל אחת משלוש האפשרויות.</li>
+<li>מה רוחב המסגרת שצריך להוסיף לגרעין 15×15, כדי שהתוצאה תהיה בגודל של המקור?</li>
+<li>מה רואים בשוליים של התמונה המטושטשת עם מסגרת של אפסים? הסבירי למה.</li>
+</ul></li>
+<li><p>בסעיף זה נשווה בין הלולאה שכתבת לבין הפקודה המוכנה של OpenCV, ונבדוק אם התוצאות שוות וכמה זמן לוקחת כל אחת:</p>
+<p>הפעילי את <code>box</code> (בגודל 3×3) על תמונת האפור בשתי דרכים: <code>filter_loop</code>, בלי מסגרת, והפקודה הבאה:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># CV_64F: the output is float64</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>cv2.filter2D(gray, cv2.CV_64F, box)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הדפיסי את ה-shape של שתי התוצאות, בדקי בעזרת <code>np.allclose</code> שהן שוות בכל הפיקסלים ששתיהן חישבו, והדפיסי את זמן הריצה של כל דרך (ב-OpenCV: את הזמן הקצר מבין 5 הרצות).</p>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>אילו שורות ועמודות הורדת מהתוצאה של OpenCV לפני ההשוואה, ולמה?</li>
+<li>פי כמה OpenCV מהירה יותר? הסבירי למה, אף ששתי הדרכים עושות את אותו החישוב.</li>
+</ul></li>
+<li><p>בסעיף זה נפעיל גרעינים שונים על אותה תמונה, ונראה מה עושה כל אחד מהם:</p>
+<p>הוסיפי לתוכנית את שני הגרעינים של Sobel:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>sobel_x <span class="op">=</span> np.array([[<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>],</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>                    [<span class="op">-</span><span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">2</span>],</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>                    [<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">1</span>]])</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>sobel_y <span class="op">=</span> np.array([[<span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">2</span>, <span class="op">-</span><span class="dv">1</span>],</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>                    [ <span class="dv">0</span>,  <span class="dv">0</span>,  <span class="dv">0</span>],</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>                    [ <span class="dv">1</span>,  <span class="dv">2</span>,  <span class="dv">1</span>]])</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הפעילי על תמונת האפור את ארבעת הגרעינים: <code>box</code>, <code>sharpen</code>, <code>sobel_x</code>, <code>sobel_y</code>, בעזרת <code>cv2.filter2D</code> עם <code>cv2.CV_64F</code>. לכל גרעין הדפיסי את סכום המשקלים שלו, ואת הערך הקטן ביותר והגדול ביותר בתוצאה. הציגי את המקור ואת ארבע התוצאות: את <code>box</code> ואת <code>sharpen</code> אחרי <code dir="ltr">np.clip(out, 0, 255)</code>, ואת שתי התוצאות של Sobel אחרי <code dir="ltr">np.clip(np.abs(out), 0, 255)</code>.</p>
+<p>בנוסף, צרי תמונה של ריבוע בהיר על רקע שחור, והפעילי עליה את <code>sobel_x</code> בשתי דרכים:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>square <span class="op">=</span> np.zeros((<span class="dv">100</span>, <span class="dv">100</span>), dtype<span class="op">=</span>np.uint8)</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>square[<span class="dv">30</span>:<span class="dv">70</span>, <span class="dv">30</span>:<span class="dv">70</span>] <span class="op">=</span> <span class="dv">200</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="co"># -1: same dtype as the input (uint8)</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>direct <span class="op">=</span> cv2.filter2D(square, <span class="op">-</span><span class="dv">1</span>, sobel_x)</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>as_float <span class="op">=</span> cv2.filter2D(square, cv2.CV_64F, sobel_x)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הציגי זה לצד זה את <code>square</code>, את <code>direct</code> ואת <code dir="ltr">np.clip(np.abs(as_float), 0, 255)</code>, והדפיסי את הערכים השונים של <code>direct</code> ושל <code>as_float</code> (בעזרת <code>np.unique</code>).</p>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>כתבי במשפט אחד מה עושה כל אחד מארבעת הגרעינים לתמונה.</li>
+<li>מה התוצאה של כל גרעין באזור שבו כל הפיקסלים שווים? איך זה קשור לסכום המשקלים?</li>
+<li>איזה צד של הריבוע חסר ב-<code>direct</code>, ולמה? מה תפקיד ה-<code>float</code> ומה תפקיד ה-<code>abs</code> בתיקון?</li>
+<li>למה <code>sobel_x</code> לא מוצא את הצלעות העליונה והתחתונה של הריבוע?</li>
+</ul></li>
+<li><p>בונוס: בסעיף זה נחשב את הקונבולוציה בלי לולאה על הפיקסלים:</p>
+<p>כתבי פונקציה <code dir="ltr">filter_numpy(img, kernel)</code> שמחזירה את אותה תוצאה כמו <code>filter_loop</code>. מותר לעבור בלולאה על המשקלים של הגרעין (רק 9 סיבובים לגרעין 3×3): בכל סיבוב מכפילים חיתוך אחד גדול של התמונה במשקל אחד, ומוסיפים לתוצאה. בדקי בעזרת <code>np.allclose</code> שהתוצאה שווה לזו של <code>filter_loop</code>, והדפיסי את זמן הריצה. בקובץ התשובות הסבירי: כמה סיבובים עושה הלולאה של Python בכל אחת משתי הפונקציות, על התמונה שלך?</p></li>
 </ol>
 </section>
 </section>
