@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 17:25</p>
+  <p class="date">2026-12-15 18:20</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2727,12 +2727,37 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <li>On a dark → bright step (0 → 100), <code>Gx</code> gives <code>400</code> on the edge and <code>0</code> elsewhere.</li>
 </ul>
 </section>
-<section id="sobel-step-by-step" class="slide level2">
-<h2>Sobel: step by step</h2>
+<section id="sobel-gx-a-line" class="slide level2">
+<h2>Sobel Gx: a line</h2>
 <p><img data-src="media/kstep_sobel_x.png" class="" height="330"></p>
 <ul>
 <li>Left of the line it gets brighter to the right: +400. Right of the line it gets darker: −400.</li>
 <li>On the line itself, left and right are equal: 0.</li>
+</ul>
+</section>
+<section id="sobel-gx-one-edge" class="slide level2">
+<h2>Sobel Gx: one edge</h2>
+<p><img data-src="media/kstep_sobel_x_edge.png" class="" height="330"></p>
+<ul>
+<li>Dark on the left, bright on the right: one edge, so only positive values (white).</li>
+<li>The edge shows in two output columns: both windows next to the edge see it.</li>
+<li>Far from the edge (only 150 in the window): 0.</li>
+</ul>
+</section>
+<section id="sobel-gy-a-line" class="slide level2">
+<h2>Sobel Gy: a line</h2>
+<p><img data-src="media/kstep_sobel_y.png" class="" height="330"></p>
+<ul>
+<li><code>Gy</code> is <code>Gx</code> turned on its side: the bottom row minus the top row.</li>
+<li>Above the line it gets brighter downward: +400. Below the line it gets darker: −400.</li>
+</ul>
+</section>
+<section id="sobel-gy-one-edge" class="slide level2">
+<h2>Sobel Gy: one edge</h2>
+<p><img data-src="media/kstep_sobel_y_edge.png" class="" height="330"></p>
+<ul>
+<li>Dark on top, bright below: only positive values, in two output rows.</li>
+<li><code>Gx</code> is 0 here: there is no change from left to right.</li>
 </ul>
 </section>
 <section id="sobel-sign-and-magnitude" class="slide level2">
@@ -2811,7 +2836,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 17:25</p>
+<p>Digital Image Processing · updated 2026-12-15 18:20</p>
 </div>
 </div></div>
 

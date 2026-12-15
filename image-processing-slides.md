@@ -2281,12 +2281,34 @@ $$
 - The middle row (or column) counts twice: a difference, smoothed a little.
 - On a dark → bright step (0 → 100), `Gx` gives `400` on the edge and `0` elsewhere.
 
-## Sobel: step by step
+## Sobel Gx: a line
 
 ![](media/kstep_sobel_x.png){.nostretch height=330}
 
 - Left of the line it gets brighter to the right: +400. Right of the line it gets darker: −400.
 - On the line itself, left and right are equal: 0.
+
+## Sobel Gx: one edge
+
+![](media/kstep_sobel_x_edge.png){.nostretch height=330}
+
+- Dark on the left, bright on the right: one edge, so only positive values (white).
+- The edge shows in two output columns: both windows next to the edge see it.
+- Far from the edge (only 150 in the window): 0.
+
+## Sobel Gy: a line
+
+![](media/kstep_sobel_y.png){.nostretch height=330}
+
+- `Gy` is `Gx` turned on its side: the bottom row minus the top row.
+- Above the line it gets brighter downward: +400. Below the line it gets darker: −400.
+
+## Sobel Gy: one edge
+
+![](media/kstep_sobel_y_edge.png){.nostretch height=330}
+
+- Dark on top, bright below: only positive values, in two output rows.
+- `Gx` is 0 here: there is no change from left to right.
 
 ## Sobel: sign and magnitude
 
