@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 15:52</p>
+  <p class="date">2026-12-15 15:58</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2456,14 +2456,30 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>The same example with padding (later in this section): <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
 </ul>
 </section>
-<section id="convolution-or-cross-correlation" class="slide level2">
-<h2>Convolution or cross-correlation?</h2>
+<section id="convolution-versus-cross-correlation" class="slide level2">
+<h2>Convolution versus cross-correlation</h2>
+<p>Strictly, what we just did is called <strong>cross-correlation</strong>:</p>
+<p><span class="math display">\[
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[i, j] \cdot \text{img}[r + i,\, c + j]
+\]</span></p>
+<p>In mathematics, <strong>convolution</strong> reads the kernel from the other end:</p>
+<p><span class="math display">\[
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[2 - i,\, 2 - j] \cdot \text{img}[r + i,\, c + j]
+\]</span></p>
+<p>The same sliding sum, with the kernel <strong>rotated by 180°</strong>.</p>
+</section>
+<section id="convolution-the-rotated-kernel" class="slide level2">
+<h2>Convolution: the rotated kernel</h2>
+<p><span class="math display">\[
+\begin{bmatrix} -1 &amp; 2 &amp; 1 \\ -2 &amp; 1 &amp; -3 \\ 3 &amp; 0 &amp; -1 \end{bmatrix}
+\quad \xrightarrow{\text{rotate } 180°} \quad
+\begin{bmatrix} -1 &amp; 0 &amp; 3 \\ -3 &amp; 1 &amp; -2 \\ 1 &amp; 2 &amp; -1 \end{bmatrix}
+\]</span></p>
 <ul>
-<li>Strictly, what we just did is called <strong>cross-correlation</strong>.</li>
-<li>In mathematics, <strong>convolution</strong> flips the kernel first (<code>kernel[::-1, ::-1]</code>), then does the same.</li>
-<li>In image processing and in neural networks, everybody says "convolution" for both. <code>cv2.filter2D</code> and the "convolution" layers of CNN libraries compute cross-correlation.</li>
-<li>Most kernels we use are symmetric, so there is no difference.</li>
-<li>In this course: <strong>convolution</strong> = the sliding weighted sum above.</li>
+<li>Upside down <strong>and</strong> left to right (not the transpose). On our example: −107, −107, 92, 101 instead of −101, −101, 80, 107.</li>
+<li>Symmetric kernels (blur, Gaussian) do not change: no difference.</li>
+<li>Image processing and neural networks say "convolution" for both; <code>cv2.filter2D</code> and CNN libraries compute cross-correlation.</li>
+<li>In this course: <strong>convolution</strong> = the sliding weighted sum.</li>
 </ul>
 </section>
 <section id="the-formula-and-the-numpy" class="slide level2">
@@ -2704,7 +2720,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 15:52</p>
+<p>Digital Image Processing · updated 2026-12-15 15:58</p>
 </div>
 </div></div>
 

@@ -2010,14 +2010,34 @@ $$
 - The same example with padding (later in this section):
   [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
 
-## Convolution or cross-correlation?
+## Convolution versus cross-correlation
 
-- Strictly, what we just did is called **cross-correlation**.
-- In mathematics, **convolution** flips the kernel first (`kernel[::-1, ::-1]`), then does the same.
-- In image processing and in neural networks, everybody says "convolution" for both. `cv2.filter2D` and
-  the "convolution" layers of CNN libraries compute cross-correlation.
-- Most kernels we use are symmetric, so there is no difference.
-- In this course: **convolution** = the sliding weighted sum above.
+Strictly, what we just did is called **cross-correlation**:
+
+$$
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[i, j] \cdot \text{img}[r + i,\, c + j]
+$$
+
+In mathematics, **convolution** reads the kernel from the other end:
+
+$$
+\text{out}[r, c] = \sum_{i=0}^{2} \sum_{j=0}^{2} \text{kernel}[2 - i,\, 2 - j] \cdot \text{img}[r + i,\, c + j]
+$$
+
+The same sliding sum, with the kernel **rotated by 180°**.
+
+## Convolution: the rotated kernel
+
+$$
+\begin{bmatrix} -1 & 2 & 1 \\ -2 & 1 & -3 \\ 3 & 0 & -1 \end{bmatrix}
+\quad \xrightarrow{\text{rotate } 180°} \quad
+\begin{bmatrix} -1 & 0 & 3 \\ -3 & 1 & -2 \\ 1 & 2 & -1 \end{bmatrix}
+$$
+
+- Upside down **and** left to right (not the transpose). On our example: −107, −107, 92, 101 instead of −101, −101, 80, 107.
+- Symmetric kernels (blur, Gaussian) do not change: no difference.
+- Image processing and neural networks say "convolution" for both; `cv2.filter2D` and CNN libraries compute cross-correlation.
+- In this course: **convolution** = the sliding weighted sum.
 
 ## The formula, and the NumPy
 
