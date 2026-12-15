@@ -2225,7 +2225,7 @@ $$
 - The weights add up to 0: a flat area gives 0 (gray here), an edge gives a large positive or negative value.
 - Shown with `vmin=-120, vmax=120`: black is negative, white is positive.
 
-## Sobel: the kernels
+## Sobel kernels
 
 $$
 G_x = \begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}
@@ -2238,7 +2238,7 @@ $$
 - The middle row (or column) counts twice: a difference, smoothed a little.
 - On a dark → bright step (0 → 100), `Gx` gives `400` on the edge and `0` elsewhere.
 
-## Sobel: the sign and the magnitude
+## Sobel: sign and magnitude
 
 ![](media/sobel_disk.png){.nostretch height=300}
 
