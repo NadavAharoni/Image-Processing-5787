@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 17:19</p>
+  <p class="date">2026-12-15 17:21</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2514,27 +2514,27 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <section id="types-and-ranges" class="slide level2">
 <h2>Types and ranges</h2>
 <ul>
-<li>Compute in <code>float</code>: <code>result = np.zeros((out_h, out_w), dtype=np.float32)</code>.</li>
+<li>Compute in <code>float</code>: <code>out = np.zeros((out_h, out_w), dtype=np.float64)</code>.</li>
 <li><code>window * kernel</code> with a <code>float</code> kernel is <code>float64</code>: no overflow, even if <code>img</code> is <code>uint8</code>.</li>
 <li>A sharpening kernel gave values from −106 to 355 on our test image.</li>
 <li>Back to an image: <code>np.clip(out, 0, 255).round().astype(np.uint8)</code>.</li>
 <li>Weights that add up to 1 keep the brightness (blur, sharpen). Weights that add up to 0 give values around 0 (edges).</li>
 </ul>
 </section>
-<section id="a-loop-over-the-whole-image" class="slide level2">
-<h2>A loop over the whole image</h2>
+<section id="convolution-in-numpy" class="slide level2">
+<h2>Convolution in NumPy</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb61-1"><a href="" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> filter_loop(img, kernel):</span>
 <span id="cb61-2"><a href="" aria-hidden="true" tabindex="-1"></a>    h, w <span class="op">=</span> img.shape</span>
 <span id="cb61-3"><a href="" aria-hidden="true" tabindex="-1"></a>    kh, kw <span class="op">=</span> kernel.shape                         <span class="co"># odd sizes, e.g. 3 x 3</span></span>
-<span id="cb61-4"><a href="" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> np.zeros((h <span class="op">-</span> kh <span class="op">+</span> <span class="dv">1</span>, w <span class="op">-</span> kw <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb61-4"><a href="" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> np.zeros((h <span class="op">-</span> kh <span class="op">+</span> <span class="dv">1</span>, w <span class="op">-</span> kw <span class="op">+</span> <span class="dv">1</span>), dtype<span class="op">=</span>np.float64)</span>
 <span id="cb61-5"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(out.shape[<span class="dv">0</span>]):</span>
 <span id="cb61-6"><a href="" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(out.shape[<span class="dv">1</span>]):</span>
 <span id="cb61-7"><a href="" aria-hidden="true" tabindex="-1"></a>            window <span class="op">=</span> img[r:r <span class="op">+</span> kh, c:c <span class="op">+</span> kw]      <span class="co"># the neighborhood</span></span>
 <span id="cb61-8"><a href="" aria-hidden="true" tabindex="-1"></a>            out[r, c] <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)</span>
 <span id="cb61-9"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
+<li><code>float64</code>, not <code>uint8</code>: the results can be negative or above 255.</li>
 <li>The output is smaller than the image (more on this soon).</li>
-<li>Same result as <code>cv2.filter2D</code>, away from the border.</li>
 </ul>
 </section>
 <section id="which-pixel-is-outr-c" class="slide level2">
@@ -2717,6 +2717,22 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <li>Half of the edges disappear. Compute in <code>float</code>, then show <code>np.abs(gx)</code> or the magnitude.</li>
 </ul>
 </section>
+<section id="convolution-in-opencv" class="slide level2">
+<h2>Convolution in OpenCV</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb66-1"><a href="" aria-hidden="true" tabindex="-1"></a>img <span class="op">=</span> img.astype(np.float64)</span>
+<span id="cb66-2"><a href="" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(filter_loop(img, kernel))       <span class="co"># the 4 x 4 example</span></span>
+<span id="cb66-3"><a href="" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(cv2.filter2D(img, <span class="op">-</span><span class="dv">1</span>, kernel))  <span class="co"># -1: same type as img</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<pre><code>[[-101. -101.]
+ [  80.  107.]]
+[[   7.    7.    7.    1.]
+ [-101. -101. -101. -107.]
+ [ 107.   80.  107.  101.]
+ [ -10.   17.   -1.   -7.]]</code></pre>
+<ul>
+<li>The same numbers in the middle. <code>filter2D</code> pads by itself (mirror), so its output is 4 × 4, like the image.</li>
+<li>Like our loop, <code>filter2D</code> does not rotate the kernel (cross-correlation).</li>
+</ul>
+</section>
 <section id="how-fast-1" class="slide level2">
 <h2>How fast?</h2>
 <p>A 3 × 3 kernel on a 400 × 300 gray image:</p>
@@ -2746,7 +2762,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 17:19</p>
+<p>Digital Image Processing · updated 2026-12-15 17:21</p>
 </div>
 </div></div>
 

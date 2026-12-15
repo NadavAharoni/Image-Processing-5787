@@ -2076,19 +2076,19 @@ $$
 
 ## Types and ranges
 
-- Compute in `float`: `result = np.zeros((out_h, out_w), dtype=np.float32)`.
+- Compute in `float`: `out = np.zeros((out_h, out_w), dtype=np.float64)`.
 - `window * kernel` with a `float` kernel is `float64`: no overflow, even if `img` is `uint8`.
 - A sharpening kernel gave values from −106 to 355 on our test image.
 - Back to an image: `np.clip(out, 0, 255).round().astype(np.uint8)`.
 - Weights that add up to 1 keep the brightness (blur, sharpen). Weights that add up to 0 give values around 0 (edges).
 
-## A loop over the whole image
+## Convolution in NumPy
 
 ```python
 def filter_loop(img, kernel):
     h, w = img.shape
     kh, kw = kernel.shape                         # odd sizes, e.g. 3 x 3
-    out = np.zeros((h - kh + 1, w - kw + 1))
+    out = np.zeros((h - kh + 1, w - kw + 1), dtype=np.float64)
     for r in range(out.shape[0]):
         for c in range(out.shape[1]):
             window = img[r:r + kh, c:c + kw]      # the neighborhood
@@ -2096,8 +2096,8 @@ def filter_loop(img, kernel):
     return out
 ```
 
+- `float64`, not `uint8`: the results can be negative or above 255.
 - The output is smaller than the image (more on this soon).
-- Same result as `cv2.filter2D`, away from the border.
 
 ## Which pixel is out[r, c]?
 
@@ -2273,6 +2273,26 @@ plt.imshow(mag, cmap="gray")
 
 - `cv2.filter2D(gray, -1, Gx)` with a `uint8` image gives a `uint8` result: negative values become 0 (saturation).
 - Half of the edges disappear. Compute in `float`, then show `np.abs(gx)` or the magnitude.
+
+## Convolution in OpenCV
+
+```python
+img = img.astype(np.float64)
+print(filter_loop(img, kernel))       # the 4 x 4 example
+print(cv2.filter2D(img, -1, kernel))  # -1: same type as img
+```
+
+```
+[[-101. -101.]
+ [  80.  107.]]
+[[   7.    7.    7.    1.]
+ [-101. -101. -101. -107.]
+ [ 107.   80.  107.  101.]
+ [ -10.   17.   -1.   -7.]]
+```
+
+- The same numbers in the middle. `filter2D` pads by itself (mirror), so its output is 4 × 4, like the image.
+- Like our loop, `filter2D` does not rotate the kernel (cross-correlation).
 
 ## How fast?
 
