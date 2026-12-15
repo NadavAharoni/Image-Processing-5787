@@ -194,6 +194,10 @@
       margin-right: 0; 
     }
   </style>
+  
+  <script type="text/x-mathjax-config">
+    MathJax.Hub.Config({"fast-preview": {disabled: true}, menuSettings: {CHTMLpreview: false}});
+  </script>
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -211,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 17:16</p>
+  <p class="date">2026-12-15 17:19</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2662,10 +2666,10 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 \qquad
 \begin{bmatrix} -1 &amp; -1 &amp; -1 \\ -1 &amp; 8 &amp; -1 \\ -1 &amp; -1 &amp; -1 \end{bmatrix}
 \]</span></p>
-<p><img data-src="media/conv_kernels_edges.png" class="" height="210"></p>
+<p><img data-src="media/conv_kernels_edges.png" class="" height="225"></p>
 <ul>
-<li>The weights add up to 0: a flat area gives 0 (gray here), an edge gives a large positive or negative value.</li>
-<li>Shown with <code>vmin=-120, vmax=120</code>: black is negative, white is positive.</li>
+<li>The weights add up to 0: a flat area gives 0, an edge a large positive or negative value.</li>
+<li>Here the result goes from −389 to +408. Shown with 0 as gray: <code>vmin=-120, vmax=120</code>.</li>
 </ul>
 </section>
 <section id="sobel-kernels" class="slide level2">
@@ -2742,7 +2746,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 17:16</p>
+<p>Digital Image Processing · updated 2026-12-15 17:19</p>
 </div>
 </div></div>
 

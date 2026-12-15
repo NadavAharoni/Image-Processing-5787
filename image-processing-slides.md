@@ -14,6 +14,12 @@ format:
     css: slides.css
     code-line-numbers: false
     highlight-style: github
+    include-in-header:
+      text: |
+        <!-- MathJax 2: no "fast preview" copy of each formula (it was sometimes left on the slide, so a kernel showed twice) -->
+        <script type="text/x-mathjax-config">
+          MathJax.Hub.Config({"fast-preview": {disabled: true}, menuSettings: {CHTMLpreview: false}});
+        </script>
 ---
 
 # Introduction
@@ -2220,10 +2226,10 @@ $$
 \begin{bmatrix} -1 & -1 & -1 \\ -1 & 8 & -1 \\ -1 & -1 & -1 \end{bmatrix}
 $$
 
-![](media/conv_kernels_edges.png){.nostretch height=210}
+![](media/conv_kernels_edges.png){.nostretch height=225}
 
-- The weights add up to 0: a flat area gives 0 (gray here), an edge gives a large positive or negative value.
-- Shown with `vmin=-120, vmax=120`: black is negative, white is positive.
+- The weights add up to 0: a flat area gives 0, an edge a large positive or negative value.
+- Here the result goes from −389 to +408. Shown with 0 as gray: `vmin=-120, vmax=120`.
 
 ## Sobel kernels
 
