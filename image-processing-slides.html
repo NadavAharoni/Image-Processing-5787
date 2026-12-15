@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 16:19</p>
+  <p class="date">2026-12-15 17:16</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -778,8 +778,8 @@ Nadav Aharoni
 <li>Min-max stretches it to 0..255: each step of 1 becomes a step of 255 / 30 = 8.5.</li>
 </ul>
 </section>
-<section id="min-max-the-numbers" class="slide level2">
-<h2>Min-max: the numbers</h2>
+<section id="min-max-numbers" class="slide level2">
+<h2>Min-max: numbers</h2>
 <p><span class="math display">\[out = \frac{img - 180}{210 - 180} \cdot 255 = (img - 180) \cdot 8.5\]</span></p>
 <table class="caption-top">
 <thead>
@@ -828,8 +828,8 @@ Nadav Aharoni
 <li>127.5 is not a <code>uint8</code> value: <code>np.round</code> and <code>cv2.normalize</code> both give 128.</li>
 </ul>
 </section>
-<section id="min-max-the-result" class="slide level2">
-<h2>Min-max: the result</h2>
+<section id="min-max-result" class="slide level2">
+<h2>Min-max: result</h2>
 <p><img data-src="media/minmax.png" height="600"></p>
 </section></section>
 <section>
@@ -1159,8 +1159,8 @@ Nadav Aharoni
 <li><code>lut[img]</code> — an array as an index: each value in <code>img</code> picks its new value from <code>lut</code> (a <em>lookup table</em>).</li>
 </ul>
 </section>
-<section id="equalization-the-result" class="slide level2">
-<h2>Equalization: the result</h2>
+<section id="equalization-result" class="slide level2">
+<h2>Equalization: result</h2>
 
 <img data-src="media/equalize.png" style="width:100.0%" class="r-stretch"><ul>
 <li>Orange: the CDF (0 to 1). After equalization it is close to a straight line.</li>
@@ -1188,8 +1188,8 @@ Nadav Aharoni
 <li>The original is all dark red, but the result is green, light cyan and red. Why? Next slide.</li>
 </ul>
 </section>
-<section id="stretching-r-g-b-separately-the-numbers" class="slide level2">
-<h2>Stretching R, G, B separately: the numbers</h2>
+<section id="stretching-r-g-b-separately-numbers" class="slide level2">
+<h2>Stretching R, G, B separately: numbers</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -1336,16 +1336,16 @@ Nadav Aharoni
 </div></div>
 <p><span class="small">G is the max: the edges next to green, starting from 120°. B is the max: next to blue, from 240°. H moves evenly along the edge; away from its middle, the true angle differs a little (t = 0.75: H = 45°, the angle is 46°).</span></p>
 </section>
-<section id="calculating-the-angle-the-red-corner" class="slide level2">
-<h2>Calculating the angle: the red corner</h2>
+<section id="calculating-the-angle-red-corner" class="slide level2">
+<h2>Calculating the angle: red corner</h2>
 
 <img data-src="media/hue_red_corner.svg" style="width:100.0%" class="r-stretch"><ul>
 <li>R is the max: start at red (0°). G &gt; B: walk toward yellow. B &gt; G: toward magenta.</li>
 <li>How far: (G − B) / (max − min) of an edge (60°). Below 0°: add 360°.</li>
 </ul>
 </section>
-<section id="calculating-the-angle-the-three-corners" class="slide level2">
-<h2>Calculating the angle: the three corners</h2>
+<section id="calculating-the-angle-three-corners" class="slide level2">
+<h2>Calculating the angle: three corners</h2>
 
 <img data-src="media/hue_corners.svg" style="width:100.0%" class="r-stretch"><p>The max picks the corner. The other two channels pick the direction, and how far.</p>
 </section>
@@ -1385,8 +1385,8 @@ H = \begin{cases}
 <li>In <code>uint8</code>, H is <strong>0..179</strong> (degrees / 2): 360 does not fit in a byte. S and V are 0..255.</li>
 </ul>
 </section>
-<section id="hsv-the-channels" class="slide level2">
-<h2>HSV: the channels</h2>
+<section id="hsv-channels" class="slide level2">
+<h2>HSV: channels</h2>
 
 <img data-src="media/hsv_channels.png" style="width:100.0%" class="r-stretch"></section>
 <section id="ycrcb" class="slide level2">
@@ -1430,8 +1430,8 @@ H = \begin{cases}
 <li><code>np.dstack</code> — stacks the 3 stretched channels back into one <code>(H, W, 3)</code> image.</li>
 </ul>
 </section>
-<section id="a-real-photo-at-night-the-result" class="slide level2">
-<h2>A real photo at night: the result</h2>
+<section id="a-real-photo-at-night-result" class="slide level2">
+<h2>A real photo at night: result</h2>
 
 <img data-src="media/color_real.png" style="width:100.0%" class="r-stretch"><ul>
 <li>1%..99% ranges: B 2..111, G 6..118, R 4..146. B is stretched the most.</li>
@@ -1454,8 +1454,8 @@ H = \begin{cases}
 <li><code>cv2.inRange(hsv, (15, 100, 100), (35, 255, 255))</code> — the same mask, as 0 / 255.</li>
 </ul>
 </section>
-<section id="selecting-by-color-the-result" class="slide level2">
-<h2>Selecting by color: the result</h2>
+<section id="selecting-by-color-result" class="slide level2">
+<h2>Selecting by color: result</h2>
 <p><img data-src="media/hue_mask.png" height="600"></p>
 </section></section>
 <section>
@@ -2472,8 +2472,8 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 \]</span></p>
 <p>The same sliding sum, with the kernel <strong>rotated by 180°</strong>.</p>
 </section>
-<section id="convolution-the-rotated-kernel" class="slide level2">
-<h2>Convolution: the rotated kernel</h2>
+<section id="convolution-rotated-kernel" class="slide level2">
+<h2>Convolution: rotated kernel</h2>
 <p><span class="math display">\[
 \begin{bmatrix} -1 &amp; 2 &amp; 1 \\ -2 &amp; 1 &amp; -3 \\ 3 &amp; 0 &amp; -1 \end{bmatrix}
 \quad \xrightarrow{\text{rotate } 180°} \quad
@@ -2742,7 +2742,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 16:19</p>
+<p>Digital Image Processing · updated 2026-12-15 17:16</p>
 </div>
 </div></div>
 

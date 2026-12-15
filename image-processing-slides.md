@@ -570,7 +570,7 @@ out = cv2.normalize(img, None, 0, 255, cv2.NORM_MINMAX)   # OpenCV: the same
 - A pale image: min = 180, max = 210, a range of only 30.
 - Min-max stretches it to 0..255: each step of 1 becomes a step of 255 / 30 = 8.5.
 
-## Min-max: the numbers
+## Min-max: numbers
 
 $$out = \frac{img - 180}{210 - 180} \cdot 255 = (img - 180) \cdot 8.5$$
 
@@ -585,7 +585,7 @@ $$out = \frac{img - 180}{210 - 180} \cdot 255 = (img - 180) \cdot 8.5$$
 - 195, halfway between min and max, goes to halfway between 0 and 255.
 - 127.5 is not a `uint8` value: `np.round` and `cv2.normalize` both give 128.
 
-## Min-max: the result
+## Min-max: result
 
 ![](media/minmax.png){height=600}
 
@@ -787,7 +787,7 @@ eq_cv = cv2.equalizeHist(img)                    # OpenCV: exactly the same
 - `cdf[-1]` — the last value of the CDF: the number of pixels.
 - `lut[img]` — an array as an index: each value in `img` picks its new value from `lut` (a *lookup table*).
 
-## Equalization: the result
+## Equalization: result
 
 ![](media/equalize.png){width=100%}
 
@@ -810,7 +810,7 @@ eq_cv = cv2.equalizeHist(img)                    # OpenCV: exactly the same
 - Min-max on each channel separately: R, G and B are each stretched to 0..255.
 - The original is all dark red, but the result is green, light cyan and red. Why? Next slide.
 
-## Stretching R, G, B separately: the numbers
+## Stretching R, G, B separately: numbers
 
 | region | original (R, G, B) | after stretching |
 |---|---|---|
@@ -905,14 +905,14 @@ $$H = 60° \cdot \frac{G - B}{\max - \min} = 60° \cdot \frac{50}{100} = 30°$$
 [G is the max: the edges next to green, starting from 120°. B is the max: next to blue, from 240°.
 H moves evenly along the edge; away from its middle, the true angle differs a little (t = 0.75: H = 45°, the angle is 46°).]{.small}
 
-## Calculating the angle: the red corner
+## Calculating the angle: red corner
 
 ![](media/hue_red_corner.svg){width=100%}
 
 - R is the max: start at red (0°). G > B: walk toward yellow. B > G: toward magenta.
 - How far: (G − B) / (max − min) of an edge (60°). Below 0°: add 360°.
 
-## Calculating the angle: the three corners
+## Calculating the angle: three corners
 
 ![](media/hue_corners.svg){width=100%}
 
@@ -953,7 +953,7 @@ hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
 
 - In `uint8`, H is **0..179** (degrees / 2): 360 does not fit in a byte. S and V are 0..255.
 
-## HSV: the channels
+## HSV: channels
 
 ![](media/hsv_channels.png){width=100%}
 
@@ -1001,7 +1001,7 @@ hsv[:, :, 2] = stretch(hsv[:, :, 2])      # only V
 - `np.percentile(ch, [1, 99])` — the values below which 1% and 99% of the pixels are.
 - `np.dstack` — stacks the 3 stretched channels back into one `(H, W, 3)` image.
 
-## A real photo at night: the result
+## A real photo at night: result
 
 ![](media/color_real.png){width=100%}
 
@@ -1026,7 +1026,7 @@ out[mask] = img[mask]                          # color only in the mask
 - Red is at both ends of H: `(h <= 10) | (h >= 170)`.
 - `cv2.inRange(hsv, (15, 100, 100), (35, 255, 255))` — the same mask, as 0 / 255.
 
-## Selecting by color: the result
+## Selecting by color: result
 
 ![](media/hue_mask.png){height=600}
 
@@ -2030,7 +2030,7 @@ $$
 
 The same sliding sum, with the kernel **rotated by 180°**.
 
-## Convolution: the rotated kernel
+## Convolution: rotated kernel
 
 $$
 \begin{bmatrix} -1 & 2 & 1 \\ -2 & 1 & -3 \\ 3 & 0 & -1 \end{bmatrix}
