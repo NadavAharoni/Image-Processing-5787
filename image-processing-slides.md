@@ -1975,21 +1975,49 @@ Rotating a 400 × 300 color image by 30°:
 - Geometry: pixels move; each new pixel is read from one place in the source.
 - Now: the new value depends on the pixel **and its neighbors**.
 - The tool: a small table of weights, the **kernel**, slid over the image.
-- Next: blur, sharpen, edges: all of them are a kernel.
+- Blur, sharpen, edges: all of them are a kernel.
 
-## A weighted sum of the neighbors: 1D
+## The kernel
 
-![](media/conv_1d.png){.nostretch height=300}
+$$
+\text{kernel} = \begin{bmatrix} -1 & 2 & 1 \\ -2 & 1 & -3 \\ 3 & 0 & -1 \end{bmatrix}
+$$
 
-- Kernel `[1/3, 1/3, 1/3]`: each output is the average of 3 neighbors.
-- The jump `12 → 60` becomes a ramp: `12, 28, 44, 60`.
+- A small matrix of numbers, usually 3 × 3 or 5 × 5 (odd, so it has a center).
+- It **slides** over the image. At each position: multiply each pixel by the kernel cell on top of it, and **add up**.
+- The sum is one pixel of the output.
 
-## In 2D: one output pixel
+## Sliding the kernel
 
-![](media/conv_2d_one.png){.nostretch height=300}
+![](media/conv_step_0.png){.nostretch height=440}
 
-- Put the kernel on a 3 × 3 window, multiply **pixel by pixel**, add up: one output pixel.
-- A kernel of nine `1/9` is the average of the window: a blur.
+## Sliding the kernel
+
+![](media/conv_step_1.png){.nostretch height=440}
+
+## Sliding the kernel
+
+![](media/conv_step_2.png){.nostretch height=440}
+
+## Sliding the kernel
+
+![](media/conv_step_3.png){.nostretch height=440}
+
+## Try it
+
+- Step by step, one multiplication at a time:
+  [cross_correlation_sliding_window.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_sliding_window.html)
+- The same example with padding (later in this section):
+  [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
+
+## Convolution or cross-correlation?
+
+- Strictly, what we just did is called **cross-correlation**.
+- In mathematics, **convolution** flips the kernel first (`kernel[::-1, ::-1]`), then does the same.
+- In image processing and in neural networks, everybody says "convolution" for both. `cv2.filter2D` and
+  the "convolution" layers of CNN libraries compute cross-correlation.
+- Most kernels we use are symmetric, so there is no difference.
+- In this course: **convolution** = the sliding weighted sum above.
 
 ## The formula, and the NumPy
 
@@ -2002,6 +2030,24 @@ value = np.sum(window * kernel)      # * is elementwise, not a matrix product
 ```
 
 - `out[r, c]` belongs to the **center** of its window: the pixel `(r + 1, c + 1)`.
+
+## Kernels: fractions and negative numbers
+
+$$
+\text{average (box blur)} = \begin{bmatrix} \frac19 & \frac19 & \frac19 \\ \frac19 & \frac19 & \frac19 \\ \frac19 & \frac19 & \frac19 \end{bmatrix}
+= \frac19 \begin{bmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{bmatrix}
+$$
+
+- Kernels often have fractions (an average) and negative numbers (a difference).
+- So the result is often **not** in `0 … 255`: in our example, `-101`, `-101`, `80`, `107`.
+
+## Types and ranges
+
+- Compute in `float`: `result = np.zeros((out_h, out_w), dtype=np.float32)`.
+- `window * kernel` with a `float` kernel is `float64`: no overflow, even if `img` is `uint8`.
+- A sharpening kernel gave values from −106 to 355 on our test image.
+- Back to an image: `np.clip(out, 0, 255).round().astype(np.uint8)`.
+- Weights that add up to 1 keep the brightness (blur, sharpen). Weights that add up to 0 give values around 0 (edges).
 
 ## A loop over the whole image
 
@@ -2020,14 +2066,14 @@ def filter_loop(img, kernel):
 - The output is smaller than the image. Why? (next slide)
 - Same result as `cv2.filter2D` (checked on a 400 × 300 image, away from the border).
 
-## Output size
+## Boundaries: the output is smaller
 
 ![](media/conv_valid.png){.nostretch height=330}
 
-- The window must fit inside the image: `(h − kh + 1) × (w − kw + 1)`.
-- A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.
+- If the window must fit inside the image, the output is `(h − kh + 1) × (w − kw + 1)`.
+- Our 4 × 4 example gave 2 × 2. A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.
 
-## Padding
+## Boundaries: padding
 
 ![](media/conv_padding.png){.nostretch height=250}
 
@@ -2036,38 +2082,122 @@ padded = np.pad(img, 1, mode="edge")   # for a 3 x 3 kernel
 out = filter_loop(padded, kernel)      # the same size as img
 ```
 
-- For a `k × k` kernel, pad by `k // 2`.
+- For a `k × k` kernel, pad by `k // 2`. Zeros, copy the edge (replicate), or mirror (reflect).
 - Zeros darken the border of a blurred image; copying or mirroring does not.
 - `cv2.filter2D` mirrors by default (`BORDER_REFLECT_101`, the same as `mode="reflect"`).
 
-## Types and ranges
+## Boundaries: the example
 
-- `window * kernel` with a `float` kernel is `float64`: no overflow, even if `img` is `uint8`.
-- The output is not an image yet: a sharpening kernel gave values from −106 to 355 on our test image.
-- Back to an image: `np.clip(out, 0, 255).round().astype(np.uint8)`.
-- Weights that add up to 1 keep the brightness (blur). Weights that add up to 0 give values around 0 (edges): next session.
+The 4 × 4 example, padded to 6 × 6, gives a 4 × 4 output:
 
-## Convolution or correlation?
+| | first row of the output | last row of the output |
+|---|---|---|
+| zeros | −306, −197, −195, 204 | 44, −91, −107, −4 |
+| mirror (reflect) | 7, 7, 7, 1 | −10, 17, −1, −7 |
+| copy the edge | 5, 5, 5, 2 | −17, −8, 1, −2 |
 
-![](media/conv_flip.png){.nostretch height=240}
+- The inner 2 × 2 is the same in all three: `−101, −101, 80, 107`. Only the border changes.
+- Step by step: [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
 
-- What we computed is **cross-correlation**: the window as is.
-- **Convolution** flips the kernel in both directions: `kernel[::-1, ::-1]`.
-- With the 1 on the right, correlation moves the bright pixel left; convolution moves it right.
-- Symmetric kernels (box, Gaussian): no difference. `cv2.filter2D` and the "convolution" layers of CNN libraries compute correlation.
+## 💡 Boundaries: other ideas
 
-## 💡 Why flip?
+- Zeros, copy and mirror are guesses about what lies outside the image.
+- Research goes further, e.g. padding that is **learned** from the data:
+  C. Ning, H. Gan, M. Shen, T. Zhang, "Learning-based padding: From connectivity on data borders to data padding",
+  *Engineering Applications of Artificial Intelligence* 121 (2023), [doi:10.1016/j.engappai.2023.106048](https://doi.org/10.1016/j.engappai.2023.106048).
 
-- Convolution has nice algebra: `a * b = b * a` and `(a * b) * c = a * (b * c)`. Correlation has neither.
-- So two filters in a row are one filter: the convolution of the two kernels.
-- In CNNs the kernel is learned, so a flip changes nothing: that is why the libraries skip it.
+## No Python loops: sliding_window_view
 
-## What can a kernel do?
+```python
+from numpy.lib.stride_tricks import sliding_window_view
 
-![](media/conv_examples.png){.nostretch height=260}
+windows = sliding_window_view(img, kernel.shape)   # 4 x 4 image -> shape (2, 2, 3, 3)
+out = np.sum(windows * kernel, axis=(2, 3))         # (2, 2, 3, 3) * (3, 3): broadcasting
+```
 
+- `windows[r, c]` is the 3 × 3 window at `(r, c)`. No copying: the windows are views into `img`.
+- `windows * kernel` multiplies every window by the kernel; the sum over the last two axes gives the output.
+- Same result as the loop.
+
+## Kernels: blur
+
+$$
+\text{box} = \frac19 \begin{bmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{bmatrix}
+\qquad
+\text{Gaussian } 3 \times 3 = \frac1{16} \begin{bmatrix} 1 & 2 & 1 \\ 2 & 4 & 2 \\ 1 & 2 & 1 \end{bmatrix}
+$$
+
+![](media/conv_kernels_blur.png){.nostretch height=190}
+
+- Gaussian: the center counts more than the neighbors. 5 × 5: `np.outer([1, 4, 6, 4, 1], [1, 4, 6, 4, 1]) / 256`.
 - A bigger kernel blurs more, and costs more: `k²` multiplications per pixel.
-- Next: Gaussian, sharpen, edges (Sobel). The same loop, a different kernel.
+
+## Kernels: sharpen
+
+$$
+\text{sharpen} = \begin{bmatrix} 0 & -1 & 0 \\ -1 & 5 & -1 \\ 0 & -1 & 0 \end{bmatrix}
+$$
+
+![](media/conv_kernels_sharpen.png){.nostretch height=190}
+
+- The pixel plus its difference from its 4 neighbors: edges get stronger.
+- The weights add up to 1: the brightness stays the same.
+
+## Kernels: edges
+
+$$
+\begin{bmatrix} 0 & -1 & 0 \\ -1 & 4 & -1 \\ 0 & -1 & 0 \end{bmatrix}
+\qquad
+\begin{bmatrix} -1 & -1 & -1 \\ -1 & 8 & -1 \\ -1 & -1 & -1 \end{bmatrix}
+$$
+
+![](media/conv_kernels_edges.png){.nostretch height=210}
+
+- The weights add up to 0: a flat area gives 0 (gray here), an edge gives a large positive or negative value.
+- Shown with `vmin=-120, vmax=120`: black is negative, white is positive.
+
+## Sobel: the kernels
+
+$$
+G_x = \begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}
+\qquad
+G_y = \begin{bmatrix} -1 & -2 & -1 \\ 0 & 0 & 0 \\ 1 & 2 & 1 \end{bmatrix}
+$$
+
+- `Gx`: the right column minus the left column. Large where the image changes from left to right: **vertical** edges.
+- `Gy`: the bottom row minus the top row: **horizontal** edges.
+- The middle row (or column) counts twice: a difference, smoothed a little.
+- On a dark → bright step (0 → 100), `Gx` gives `400` on the edge and `0` elsewhere.
+
+## Sobel: the sign and the magnitude
+
+![](media/sobel_disk.png){.nostretch height=300}
+
+- `gx > 0` where it gets brighter to the right, `gx < 0` where it gets darker: both are edges.
+- The edge strength in any direction: the **magnitude** $G = \sqrt{G_x^2 + G_y^2}$.
+
+## Sobel: an image
+
+![](media/sobel_image.png){.nostretch height=520}
+
+## Sobel: in code
+
+```python
+gx = cv2.Sobel(gray, cv2.CV_64F, 1, 0)     # dx = 1: the Gx kernel
+gy = cv2.Sobel(gray, cv2.CV_64F, 0, 1)     # dy = 1: the Gy kernel
+mag = np.hypot(gx, gy)                     # sqrt(gx**2 + gy**2)
+plt.imshow(mag, cmap="gray")
+```
+
+- `cv2.CV_64F`: the output type, `float64`. On the parking image `gx` goes from −701 to 661.
+- The same as `cv2.filter2D(gray.astype(np.float64), -1, Gx)`.
+
+## Sobel: why float?
+
+![](media/sobel_uint8.png){.nostretch height=300}
+
+- `cv2.filter2D(gray, -1, Gx)` with a `uint8` image gives a `uint8` result: negative values become 0 (saturation).
+- Half of the edges disappear. Compute in `float`, then show `np.abs(gx)` or the magnitude.
 
 ## How fast?
 
@@ -2079,4 +2209,3 @@ A 3 × 3 kernel on a 400 × 300 gray image:
 | `cv2.filter2D` | ~1 ms |
 
 - About 600 times faster: the same story as the warp.
-- Next: no loops in NumPy, with `sliding_window_view`.

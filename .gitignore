@@ -13,3 +13,4 @@ __pycache__/
 !image-processing-slides_files/
 !exercises.html
 !exercises_files/
+!demos/*.html

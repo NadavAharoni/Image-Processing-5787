@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 15:08</p>
+  <p class="date">2026-12-15 15:26</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2419,23 +2419,51 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>Geometry: pixels move; each new pixel is read from one place in the source.</li>
 <li>Now: the new value depends on the pixel <strong>and its neighbors</strong>.</li>
 <li>The tool: a small table of weights, the <strong>kernel</strong>, slid over the image.</li>
-<li>Next: blur, sharpen, edges: all of them are a kernel.</li>
+<li>Blur, sharpen, edges: all of them are a kernel.</li>
 </ul>
 </section>
-<section id="a-weighted-sum-of-the-neighbors-1d" class="slide level2">
-<h2>A weighted sum of the neighbors: 1D</h2>
-<p><img data-src="media/conv_1d.png" class="" height="300"></p>
+<section id="the-kernel" class="slide level2">
+<h2>The kernel</h2>
+<p><span class="math display">\[
+\text{kernel} = \begin{bmatrix} -1 &amp; 2 &amp; 1 \\ -2 &amp; 1 &amp; -3 \\ 3 &amp; 0 &amp; -1 \end{bmatrix}
+\]</span></p>
 <ul>
-<li>Kernel <code>[1/3, 1/3, 1/3]</code>: each output is the average of 3 neighbors.</li>
-<li>The jump <code>12 → 60</code> becomes a ramp: <code>12, 28, 44, 60</code>.</li>
+<li>A small matrix of numbers, usually 3 × 3 or 5 × 5 (odd, so it has a center).</li>
+<li>It <strong>slides</strong> over the image. At each position: multiply each pixel by the kernel cell on top of it, and <strong>add up</strong>.</li>
+<li>The sum is one pixel of the output.</li>
 </ul>
 </section>
-<section id="in-2d-one-output-pixel" class="slide level2">
-<h2>In 2D: one output pixel</h2>
-<p><img data-src="media/conv_2d_one.png" class="" height="300"></p>
+<section id="sliding-the-kernel" class="slide level2">
+<h2>Sliding the kernel</h2>
+<p><img data-src="media/conv_step_0.png" class="" height="440"></p>
+</section>
+<section id="sliding-the-kernel-1" class="slide level2">
+<h2>Sliding the kernel</h2>
+<p><img data-src="media/conv_step_1.png" class="" height="440"></p>
+</section>
+<section id="sliding-the-kernel-2" class="slide level2">
+<h2>Sliding the kernel</h2>
+<p><img data-src="media/conv_step_2.png" class="" height="440"></p>
+</section>
+<section id="sliding-the-kernel-3" class="slide level2">
+<h2>Sliding the kernel</h2>
+<p><img data-src="media/conv_step_3.png" class="" height="440"></p>
+</section>
+<section id="try-it" class="slide level2">
+<h2>Try it</h2>
 <ul>
-<li>Put the kernel on a 3 × 3 window, multiply <strong>pixel by pixel</strong>, add up: one output pixel.</li>
-<li>A kernel of nine <code>1/9</code> is the average of the window: a blur.</li>
+<li>Step by step, one multiplication at a time: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_sliding_window.html">cross_correlation_sliding_window.html</a></li>
+<li>The same example with padding (later in this section): <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
+</ul>
+</section>
+<section id="convolution-or-cross-correlation" class="slide level2">
+<h2>Convolution or cross-correlation?</h2>
+<ul>
+<li>Strictly, what we just did is called <strong>cross-correlation</strong>.</li>
+<li>In mathematics, <strong>convolution</strong> flips the kernel first (<code>kernel[::-1, ::-1]</code>), then does the same.</li>
+<li>In image processing and in neural networks, everybody says "convolution" for both. <code>cv2.filter2D</code> and the "convolution" layers of CNN libraries compute cross-correlation.</li>
+<li>Most kernels we use are symmetric, so there is no difference.</li>
+<li>In this course: <strong>convolution</strong> = the sliding weighted sum above.</li>
 </ul>
 </section>
 <section id="the-formula-and-the-numpy" class="slide level2">
@@ -2448,6 +2476,27 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <span id="cb60-2"><a href="" aria-hidden="true" tabindex="-1"></a>value <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)      <span class="co"># * is elementwise, not a matrix product</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>out[r, c]</code> belongs to the <strong>center</strong> of its window: the pixel <code>(r + 1, c + 1)</code>.</li>
+</ul>
+</section>
+<section id="kernels-fractions-and-negative-numbers" class="slide level2">
+<h2>Kernels: fractions and negative numbers</h2>
+<p><span class="math display">\[
+\text{average (box blur)} = \begin{bmatrix} \frac19 &amp; \frac19 &amp; \frac19 \\ \frac19 &amp; \frac19 &amp; \frac19 \\ \frac19 &amp; \frac19 &amp; \frac19 \end{bmatrix}
+= \frac19 \begin{bmatrix} 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \end{bmatrix}
+\]</span></p>
+<ul>
+<li>Kernels often have fractions (an average) and negative numbers (a difference).</li>
+<li>So the result is often <strong>not</strong> in <code>0 … 255</code>: in our example, <code>-101</code>, <code>-101</code>, <code>80</code>, <code>107</code>.</li>
+</ul>
+</section>
+<section id="types-and-ranges" class="slide level2">
+<h2>Types and ranges</h2>
+<ul>
+<li>Compute in <code>float</code>: <code>result = np.zeros((out_h, out_w), dtype=np.float32)</code>.</li>
+<li><code>window * kernel</code> with a <code>float</code> kernel is <code>float64</code>: no overflow, even if <code>img</code> is <code>uint8</code>.</li>
+<li>A sharpening kernel gave values from −106 to 355 on our test image.</li>
+<li>Back to an image: <code>np.clip(out, 0, 255).round().astype(np.uint8)</code>.</li>
+<li>Weights that add up to 1 keep the brightness (blur, sharpen). Weights that add up to 0 give values around 0 (edges).</li>
 </ul>
 </section>
 <section id="a-loop-over-the-whole-image" class="slide level2">
@@ -2466,58 +2515,158 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>Same result as <code>cv2.filter2D</code> (checked on a 400 × 300 image, away from the border).</li>
 </ul>
 </section>
-<section id="output-size" class="slide level2">
-<h2>Output size</h2>
+<section id="boundaries-the-output-is-smaller" class="slide level2">
+<h2>Boundaries: the output is smaller</h2>
 <p><img data-src="media/conv_valid.png" class="" height="330"></p>
 <ul>
-<li>The window must fit inside the image: <code>(h − kh + 1) × (w − kw + 1)</code>.</li>
-<li>A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.</li>
+<li>If the window must fit inside the image, the output is <code>(h − kh + 1) × (w − kw + 1)</code>.</li>
+<li>Our 4 × 4 example gave 2 × 2. A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.</li>
 </ul>
 </section>
-<section id="padding" class="slide level2">
-<h2>Padding</h2>
+<section id="boundaries-padding" class="slide level2">
+<h2>Boundaries: padding</h2>
 <p><img data-src="media/conv_padding.png" class="" height="250"></p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb62-1"><a href="" aria-hidden="true" tabindex="-1"></a>padded <span class="op">=</span> np.pad(img, <span class="dv">1</span>, mode<span class="op">=</span><span class="st">"edge"</span>)   <span class="co"># for a 3 x 3 kernel</span></span>
 <span id="cb62-2"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> filter_loop(padded, kernel)      <span class="co"># the same size as img</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>For a <code>k × k</code> kernel, pad by <code>k // 2</code>.</li>
+<li>For a <code>k × k</code> kernel, pad by <code>k // 2</code>. Zeros, copy the edge (replicate), or mirror (reflect).</li>
 <li>Zeros darken the border of a blurred image; copying or mirroring does not.</li>
 <li><code>cv2.filter2D</code> mirrors by default (<code>BORDER_REFLECT_101</code>, the same as <code>mode="reflect"</code>).</li>
 </ul>
 </section>
-<section id="types-and-ranges" class="slide level2">
-<h2>Types and ranges</h2>
+<section id="boundaries-the-example" class="slide level2">
+<h2>Boundaries: the example</h2>
+<p>The 4 × 4 example, padded to 6 × 6, gives a 4 × 4 output:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>first row of the output</th>
+<th>last row of the output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>zeros</td>
+<td>−306, −197, −195, 204</td>
+<td>44, −91, −107, −4</td>
+</tr>
+<tr class="even">
+<td>mirror (reflect)</td>
+<td>7, 7, 7, 1</td>
+<td>−10, 17, −1, −7</td>
+</tr>
+<tr class="odd">
+<td>copy the edge</td>
+<td>5, 5, 5, 2</td>
+<td>−17, −8, 1, −2</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><code>window * kernel</code> with a <code>float</code> kernel is <code>float64</code>: no overflow, even if <code>img</code> is <code>uint8</code>.</li>
-<li>The output is not an image yet: a sharpening kernel gave values from −106 to 355 on our test image.</li>
-<li>Back to an image: <code>np.clip(out, 0, 255).round().astype(np.uint8)</code>.</li>
-<li>Weights that add up to 1 keep the brightness (blur). Weights that add up to 0 give values around 0 (edges): next session.</li>
+<li>The inner 2 × 2 is the same in all three: <code>−101, −101, 80, 107</code>. Only the border changes.</li>
+<li>Step by step: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
 </ul>
 </section>
-<section id="convolution-or-correlation" class="slide level2">
-<h2>Convolution or correlation?</h2>
-<p><img data-src="media/conv_flip.png" class="" height="240"></p>
+<section id="boundaries-other-ideas" class="slide level2">
+<h2>💡 Boundaries: other ideas</h2>
 <ul>
-<li>What we computed is <strong>cross-correlation</strong>: the window as is.</li>
-<li><strong>Convolution</strong> flips the kernel in both directions: <code>kernel[::-1, ::-1]</code>.</li>
-<li>With the 1 on the right, correlation moves the bright pixel left; convolution moves it right.</li>
-<li>Symmetric kernels (box, Gaussian): no difference. <code>cv2.filter2D</code> and the "convolution" layers of CNN libraries compute correlation.</li>
+<li>Zeros, copy and mirror are guesses about what lies outside the image.</li>
+<li>Research goes further, e.g. padding that is <strong>learned</strong> from the data: C. Ning, H. Gan, M. Shen, T. Zhang, "Learning-based padding: From connectivity on data borders to data padding", <em>Engineering Applications of Artificial Intelligence</em> 121 (2023), <a href="https://doi.org/10.1016/j.engappai.2023.106048">doi:10.1016/j.engappai.2023.106048</a>.</li>
 </ul>
 </section>
-<section id="why-flip" class="slide level2">
-<h2>💡 Why flip?</h2>
+<section id="no-python-loops-sliding_window_view" class="slide level2">
+<h2>No Python loops: sliding_window_view</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb63-1"><a href="" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpy.lib.stride_tricks <span class="im">import</span> sliding_window_view</span>
+<span id="cb63-2"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-3"><a href="" aria-hidden="true" tabindex="-1"></a>windows <span class="op">=</span> sliding_window_view(img, kernel.shape)   <span class="co"># 4 x 4 image -&gt; shape (2, 2, 3, 3)</span></span>
+<span id="cb63-4"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> np.<span class="bu">sum</span>(windows <span class="op">*</span> kernel, axis<span class="op">=</span>(<span class="dv">2</span>, <span class="dv">3</span>))         <span class="co"># (2, 2, 3, 3) * (3, 3): broadcasting</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Convolution has nice algebra: <code>a * b = b * a</code> and <code>(a * b) * c = a * (b * c)</code>. Correlation has neither.</li>
-<li>So two filters in a row are one filter: the convolution of the two kernels.</li>
-<li>In CNNs the kernel is learned, so a flip changes nothing: that is why the libraries skip it.</li>
+<li><code>windows[r, c]</code> is the 3 × 3 window at <code>(r, c)</code>. No copying: the windows are views into <code>img</code>.</li>
+<li><code>windows * kernel</code> multiplies every window by the kernel; the sum over the last two axes gives the output.</li>
+<li>Same result as the loop.</li>
 </ul>
 </section>
-<section id="what-can-a-kernel-do" class="slide level2">
-<h2>What can a kernel do?</h2>
-<p><img data-src="media/conv_examples.png" class="" height="260"></p>
+<section id="kernels-blur" class="slide level2">
+<h2>Kernels: blur</h2>
+<p><span class="math display">\[
+\text{box} = \frac19 \begin{bmatrix} 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \end{bmatrix}
+\qquad
+\text{Gaussian } 3 \times 3 = \frac1{16} \begin{bmatrix} 1 &amp; 2 &amp; 1 \\ 2 &amp; 4 &amp; 2 \\ 1 &amp; 2 &amp; 1 \end{bmatrix}
+\]</span></p>
+<p><img data-src="media/conv_kernels_blur.png" class="" height="190"></p>
 <ul>
+<li>Gaussian: the center counts more than the neighbors. 5 × 5: <code>np.outer([1, 4, 6, 4, 1], [1, 4, 6, 4, 1]) / 256</code>.</li>
 <li>A bigger kernel blurs more, and costs more: <code>k²</code> multiplications per pixel.</li>
-<li>Next: Gaussian, sharpen, edges (Sobel). The same loop, a different kernel.</li>
+</ul>
+</section>
+<section id="kernels-sharpen" class="slide level2">
+<h2>Kernels: sharpen</h2>
+<p><span class="math display">\[
+\text{sharpen} = \begin{bmatrix} 0 &amp; -1 &amp; 0 \\ -1 &amp; 5 &amp; -1 \\ 0 &amp; -1 &amp; 0 \end{bmatrix}
+\]</span></p>
+<p><img data-src="media/conv_kernels_sharpen.png" class="" height="190"></p>
+<ul>
+<li>The pixel plus its difference from its 4 neighbors: edges get stronger.</li>
+<li>The weights add up to 1: the brightness stays the same.</li>
+</ul>
+</section>
+<section id="kernels-edges" class="slide level2">
+<h2>Kernels: edges</h2>
+<p><span class="math display">\[
+\begin{bmatrix} 0 &amp; -1 &amp; 0 \\ -1 &amp; 4 &amp; -1 \\ 0 &amp; -1 &amp; 0 \end{bmatrix}
+\qquad
+\begin{bmatrix} -1 &amp; -1 &amp; -1 \\ -1 &amp; 8 &amp; -1 \\ -1 &amp; -1 &amp; -1 \end{bmatrix}
+\]</span></p>
+<p><img data-src="media/conv_kernels_edges.png" class="" height="210"></p>
+<ul>
+<li>The weights add up to 0: a flat area gives 0 (gray here), an edge gives a large positive or negative value.</li>
+<li>Shown with <code>vmin=-120, vmax=120</code>: black is negative, white is positive.</li>
+</ul>
+</section>
+<section id="sobel-the-kernels" class="slide level2">
+<h2>Sobel: the kernels</h2>
+<p><span class="math display">\[
+G_x = \begin{bmatrix} -1 &amp; 0 &amp; 1 \\ -2 &amp; 0 &amp; 2 \\ -1 &amp; 0 &amp; 1 \end{bmatrix}
+\qquad
+G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &amp; 1 \end{bmatrix}
+\]</span></p>
+<ul>
+<li><code>Gx</code>: the right column minus the left column. Large where the image changes from left to right: <strong>vertical</strong> edges.</li>
+<li><code>Gy</code>: the bottom row minus the top row: <strong>horizontal</strong> edges.</li>
+<li>The middle row (or column) counts twice: a difference, smoothed a little.</li>
+<li>On a dark → bright step (0 → 100), <code>Gx</code> gives <code>400</code> on the edge and <code>0</code> elsewhere.</li>
+</ul>
+</section>
+<section id="sobel-the-sign-and-the-magnitude" class="slide level2">
+<h2>Sobel: the sign and the magnitude</h2>
+<p><img data-src="media/sobel_disk.png" class="" height="300"></p>
+<ul>
+<li><code>gx &gt; 0</code> where it gets brighter to the right, <code>gx &lt; 0</code> where it gets darker: both are edges.</li>
+<li>The edge strength in any direction: the <strong>magnitude</strong> <span class="math inline">\(G = \sqrt{G_x^2 + G_y^2}\)</span>.</li>
+</ul>
+</section>
+<section id="sobel-an-image" class="slide level2">
+<h2>Sobel: an image</h2>
+<p><img data-src="media/sobel_image.png" class="" height="520"></p>
+</section>
+<section id="sobel-in-code" class="slide level2">
+<h2>Sobel: in code</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb64-1"><a href="" aria-hidden="true" tabindex="-1"></a>gx <span class="op">=</span> cv2.Sobel(gray, cv2.CV_64F, <span class="dv">1</span>, <span class="dv">0</span>)     <span class="co"># dx = 1: the Gx kernel</span></span>
+<span id="cb64-2"><a href="" aria-hidden="true" tabindex="-1"></a>gy <span class="op">=</span> cv2.Sobel(gray, cv2.CV_64F, <span class="dv">0</span>, <span class="dv">1</span>)     <span class="co"># dy = 1: the Gy kernel</span></span>
+<span id="cb64-3"><a href="" aria-hidden="true" tabindex="-1"></a>mag <span class="op">=</span> np.hypot(gx, gy)                     <span class="co"># sqrt(gx**2 + gy**2)</span></span>
+<span id="cb64-4"><a href="" aria-hidden="true" tabindex="-1"></a>plt.imshow(mag, cmap<span class="op">=</span><span class="st">"gray"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>cv2.CV_64F</code>: the output type, <code>float64</code>. On the parking image <code>gx</code> goes from −701 to 661.</li>
+<li>The same as <code>cv2.filter2D(gray.astype(np.float64), -1, Gx)</code>.</li>
+</ul>
+</section>
+<section id="sobel-why-float" class="slide level2">
+<h2>Sobel: why float?</h2>
+<p><img data-src="media/sobel_uint8.png" class="" height="300"></p>
+<ul>
+<li><code>cv2.filter2D(gray, -1, Gx)</code> with a <code>uint8</code> image gives a <code>uint8</code> result: negative values become 0 (saturation).</li>
+<li>Half of the edges disappear. Compute in <code>float</code>, then show <code>np.abs(gx)</code> or the magnitude.</li>
 </ul>
 </section>
 <section id="how-fast-1" class="slide level2">
@@ -2543,14 +2692,13 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 </table>
 <ul>
 <li>About 600 times faster: the same story as the warp.</li>
-<li>Next: no loops in NumPy, with <code>sliding_window_view</code>.</li>
 </ul>
 
 </section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 15:08</p>
+<p>Digital Image Processing · updated 2026-12-15 15:26</p>
 </div>
 </div></div>
 
