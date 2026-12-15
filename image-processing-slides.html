@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 18:26</p>
+  <p class="date">2026-12-15 18:42</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2592,36 +2592,49 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>So the average drops: about 119 → 42 in the corner. Mirroring fills the frame with similar values: about 116.</li>
 </ul>
 </section>
-<section id="boundary-example-zeros" class="slide level2">
-<h2>Boundary example: zeros</h2>
-<p><img data-src="media/conv_pad_zeros.png" class="" height="380"></p>
+<section id="boundary-example-blur-zeros" class="slide level2">
+<h2>Boundary example: blur, zeros</h2>
+<p><img data-src="media/pad_blur_constant.png" class="" height="380"></p>
 <ul>
-<li>Orange: the frame, all zeros. The corner window (green) sees five zeros.</li>
-<li>The dashed 2 × 2 never touches the frame: the same as without padding.</li>
+<li>The frame is 0: every window on the border averages in zeros. The whole border gets darker.</li>
 </ul>
 </section>
-<section id="boundary-example-zeros-and-a-blur" class="slide level2">
-<h2>Boundary example: zeros and a blur</h2>
-<p><img data-src="media/conv_pad_zeros_blur.png" class="" height="360"></p>
+<section id="boundary-example-blur-mirror" class="slide level2">
+<h2>Boundary example: blur, mirror</h2>
+<p><img data-src="media/pad_blur_reflect.png" class="" height="380"></p>
 <ul>
-<li>Near the border the window averages in zeros: corners see 5 (89), sides 3 (133). The border gets darker.</li>
-<li>With mirror or copy-the-edge padding the frame is 200 too, and the output stays 200 everywhere.</li>
+<li>The frame mirrors the image (40 80 → 80 40 80): the border keeps about the brightness of its neighbors.</li>
 </ul>
 </section>
-<section id="boundary-example-mirror" class="slide level2">
-<h2>Boundary example: mirror</h2>
-<p><img data-src="media/conv_pad_mirror.png" class="" height="380"></p>
+<section id="boundary-example-blur-copy-the-edge" class="slide level2">
+<h2>Boundary example: blur, copy the edge</h2>
+<p><img data-src="media/pad_blur_edge.png" class="" height="380"></p>
 <ul>
-<li>The frame mirrors the image around its first and last row and column (the edge itself is not repeated).</li>
-<li>Only the border of the output changes; the dashed 2 × 2 stays the same.</li>
+<li>The frame repeats the edge pixel (40 → 40 40): close to the mirror, a little darker on the left, brighter on the right.</li>
 </ul>
 </section>
-<section id="boundary-example-copy-the-edge" class="slide level2">
-<h2>Boundary example: copy the edge</h2>
-<p><img data-src="media/conv_pad_edge.png" class="" height="380"></p>
+<section id="boundary-example-edges-zeros" class="slide level2">
+<h2>Boundary example: edges, zeros</h2>
+<p><img data-src="media/pad_edges_constant.png" class="" height="380"></p>
 <ul>
-<li>The frame repeats the nearest pixel of the image.</li>
-<li>Step by step, all three: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
+<li>Inside: −40 and 40, the slope of the image. On the border: up to 440, a strong "edge" that is not in the image.</li>
+<li>The jump from the image to the zero frame looks like an edge.</li>
+</ul>
+</section>
+<section id="boundary-example-edges-mirror" class="slide level2">
+<h2>Boundary example: edges, mirror</h2>
+<p><img data-src="media/pad_edges_reflect.png" class="" height="380"></p>
+<ul>
+<li>No false edge on top and bottom: every row is the same.</li>
+<li>Left and right: −80 and 80, the mirror bends the slope there.</li>
+</ul>
+</section>
+<section id="boundary-example-edges-copy-the-edge" class="slide level2">
+<h2>Boundary example: edges, copy the edge</h2>
+<p><img data-src="media/pad_edges_edge.png" class="" height="380"></p>
+<ul>
+<li>The border continues the inside values (−40, 40): no false edge.</li>
+<li>Step by step, the three modes: <a href="https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html">cross_correlation_padding_modes.html</a></li>
 </ul>
 </section>
 <section id="boundaries-other-ideas" class="slide level2">
@@ -2859,7 +2872,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 18:26</p>
+<p>Digital Image Processing · updated 2026-12-15 18:42</p>
 </div>
 </div></div>
 

@@ -2153,33 +2153,44 @@ out = filter_loop(padded, kernel)      # the same size as img
 - A 15 × 15 average: in the corner, only 8 × 8 = 64 of the 225 window pixels are inside the image, the rest are zeros.
 - So the average drops: about 119 → 42 in the corner. Mirroring fills the frame with similar values: about 116.
 
-## Boundary example: zeros
+## Boundary example: blur, zeros
 
-![](media/conv_pad_zeros.png){.nostretch height=380}
+![](media/pad_blur_constant.png){.nostretch height=380}
 
-- Orange: the frame, all zeros. The corner window (green) sees five zeros.
-- The dashed 2 × 2 never touches the frame: the same as without padding.
+- The frame is 0: every window on the border averages in zeros. The whole border gets darker.
 
-## Boundary example: zeros and a blur
+## Boundary example: blur, mirror
 
-![](media/conv_pad_zeros_blur.png){.nostretch height=360}
+![](media/pad_blur_reflect.png){.nostretch height=380}
 
-- Near the border the window averages in zeros: corners see 5 (89), sides 3 (133). The border gets darker.
-- With mirror or copy-the-edge padding the frame is 200 too, and the output stays 200 everywhere.
+- The frame mirrors the image (40 80 → 80 40 80): the border keeps about the brightness of its neighbors.
 
-## Boundary example: mirror
+## Boundary example: blur, copy the edge
 
-![](media/conv_pad_mirror.png){.nostretch height=380}
+![](media/pad_blur_edge.png){.nostretch height=380}
 
-- The frame mirrors the image around its first and last row and column (the edge itself is not repeated).
-- Only the border of the output changes; the dashed 2 × 2 stays the same.
+- The frame repeats the edge pixel (40 → 40 40): close to the mirror, a little darker on the left, brighter on the right.
 
-## Boundary example: copy the edge
+## Boundary example: edges, zeros
 
-![](media/conv_pad_edge.png){.nostretch height=380}
+![](media/pad_edges_constant.png){.nostretch height=380}
 
-- The frame repeats the nearest pixel of the image.
-- Step by step, all three: [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
+- Inside: −40 and 40, the slope of the image. On the border: up to 440, a strong "edge" that is not in the image.
+- The jump from the image to the zero frame looks like an edge.
+
+## Boundary example: edges, mirror
+
+![](media/pad_edges_reflect.png){.nostretch height=380}
+
+- No false edge on top and bottom: every row is the same.
+- Left and right: −80 and 80, the mirror bends the slope there.
+
+## Boundary example: edges, copy the edge
+
+![](media/pad_edges_edge.png){.nostretch height=380}
+
+- The border continues the inside values (−40, 40): no false edge.
+- Step by step, the three modes: [cross_correlation_padding_modes.html](https://nadavaharoni.github.io/Image-Processing-5787/demos/cross_correlation_padding_modes.html)
 
 ## 💡 Boundaries: other ideas
 
