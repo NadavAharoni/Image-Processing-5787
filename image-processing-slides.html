@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-15 18:20</p>
+  <p class="date">2026-12-15 18:21</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2744,6 +2744,14 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <li>Far from the edge (only 150 in the window): 0.</li>
 </ul>
 </section>
+<section id="sobel-gx-one-edge-going-down" class="slide level2">
+<h2>Sobel Gx: one edge, going down</h2>
+<p><img data-src="media/kstep_sobel_x_down.png" class="" height="330"></p>
+<ul>
+<li>Bright on the left, dark on the right: it gets darker to the right, so only negative values (black).</li>
+<li>The same edge as before, the other way around: the same numbers with the opposite sign.</li>
+</ul>
+</section>
 <section id="sobel-gy-a-line" class="slide level2">
 <h2>Sobel Gy: a line</h2>
 <p><img data-src="media/kstep_sobel_y.png" class="" height="330"></p>
@@ -2758,6 +2766,13 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <ul>
 <li>Dark on top, bright below: only positive values, in two output rows.</li>
 <li><code>Gx</code> is 0 here: there is no change from left to right.</li>
+</ul>
+</section>
+<section id="sobel-gy-one-edge-going-down" class="slide level2">
+<h2>Sobel Gy: one edge, going down</h2>
+<p><img data-src="media/kstep_sobel_y_down.png" class="" height="330"></p>
+<ul>
+<li>Bright on top, dark below: it gets darker downward, so only negative values (black).</li>
 </ul>
 </section>
 <section id="sobel-sign-and-magnitude" class="slide level2">
@@ -2836,7 +2851,7 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-15 18:20</p>
+<p>Digital Image Processing · updated 2026-12-15 18:21</p>
 </div>
 </div></div>
 

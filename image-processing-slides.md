@@ -2296,6 +2296,13 @@ $$
 - The edge shows in two output columns: both windows next to the edge see it.
 - Far from the edge (only 150 in the window): 0.
 
+## Sobel Gx: one edge, going down
+
+![](media/kstep_sobel_x_down.png){.nostretch height=330}
+
+- Bright on the left, dark on the right: it gets darker to the right, so only negative values (black).
+- The same edge as before, the other way around: the same numbers with the opposite sign.
+
 ## Sobel Gy: a line
 
 ![](media/kstep_sobel_y.png){.nostretch height=330}
@@ -2309,6 +2316,12 @@ $$
 
 - Dark on top, bright below: only positive values, in two output rows.
 - `Gx` is 0 here: there is no change from left to right.
+
+## Sobel Gy: one edge, going down
+
+![](media/kstep_sobel_y_down.png){.nostretch height=330}
+
+- Bright on top, dark below: it gets darker downward, so only negative values (black).
 
 ## Sobel: sign and magnitude
 
