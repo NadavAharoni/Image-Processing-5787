@@ -211,7 +211,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-11-26 09:31</p>
+  <p class="date">2026-12-15 15:08</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2188,6 +2188,30 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 </section>
 <section id="backward-mapping" class="slide level2">
 <h2>Backward mapping</h2>
+<p><img data-src="media/backward_idea1.png" class="" height="400"></p>
+<ul>
+<li>We start with an <strong>empty</strong> output image (white) and a source image with colors.</li>
+<li>What color should each output pixel get?</li>
+</ul>
+</section>
+<section id="backward-mapping-1" class="slide level2">
+<h2>Backward mapping</h2>
+<p><img data-src="media/backward_idea2.png" class="" height="400"></p>
+<ul>
+<li>Take the center of each output pixel and apply the <strong>inverse</strong> transformation <code>M⁻¹</code>.</li>
+<li>It lands somewhere inside the source image, usually <strong>between</strong> pixel centers.</li>
+</ul>
+</section>
+<section id="backward-mapping-2" class="slide level2">
+<h2>Backward mapping</h2>
+<p><img data-src="media/backward_idea3.png" class="" height="400"></p>
+<ul>
+<li>The output pixel gets the color found at that place in the source.</li>
+<li>Nearest pixel center → <strong>nearest neighbor</strong>. But the point is between 4 pixels: why not mix them? → interpolation.</li>
+</ul>
+</section>
+<section id="backward-mapping-summary" class="slide level2">
+<h2>Backward mapping: summary</h2>
 <ul>
 <li>For each <strong>output</strong> pixel <code>(x, y)</code>: where did it come from? <code>(sx, sy, 1) = M⁻¹ (x, y, 1)</code> — the inverse matrix.</li>
 <li>Every output pixel gets exactly one value: no holes.</li>
@@ -2267,16 +2291,85 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>Bilinear in NumPy and bilinear in <code>cv2.warpAffine</code> differ by at most 1–2 inside the image.</li>
 </ul>
 </section>
-<section id="opencv" class="slide level2">
-<h2>OpenCV</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb53-1"><a href="" aria-hidden="true" tabindex="-1"></a>M <span class="op">=</span> cv2.getRotationMatrix2D((cx, cy), <span class="dv">30</span>, <span class="fl">1.0</span>)               <span class="co"># 2x3</span></span>
-<span id="cb53-2"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> cv2.warpAffine(img, M, (w, h))                          <span class="co"># bilinear</span></span>
-<span id="cb53-3"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> cv2.warpAffine(img, M, (w, h), flags<span class="op">=</span>cv2.INTER_NEAREST)</span>
-<span id="cb53-4"><a href="" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb53-5"><a href="" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> cv2.resize(img, <span class="va">None</span>, fx<span class="op">=</span><span class="fl">0.5</span>, fy<span class="op">=</span><span class="fl">0.5</span>, interpolation<span class="op">=</span>cv2.INTER_AREA)</span>
-<span id="cb53-6"><a href="" aria-hidden="true" tabindex="-1"></a>big <span class="op">=</span> cv2.resize(img, (<span class="dv">2</span> <span class="op">*</span> w, <span class="dv">2</span> <span class="op">*</span> h), interpolation<span class="op">=</span>cv2.INTER_CUBIC)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="opencv-two-steps" class="slide level2">
+<h2>OpenCV: two steps</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb53-1"><a href="" aria-hidden="true" tabindex="-1"></a>M <span class="op">=</span> cv2.getRotationMatrix2D((cx, cy), <span class="dv">30</span>, <span class="fl">1.0</span>)   <span class="co"># step 1: build a 2x3 matrix (no image yet)</span></span>
+<span id="cb53-2"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> cv2.warpAffine(img, M, (w, h))             <span class="co"># step 2: warp the image with it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Sizes in OpenCV are <strong>(width, height)</strong> — the opposite of <code>img.shape</code>.</li>
+<li><code>cv2</code> is the Python module of OpenCV: both functions live in it.</li>
+<li><code>getRotationMatrix2D</code> only <strong>computes numbers</strong>: the top two rows of a 3 × 3 matrix.</li>
+<li><code>warpAffine</code> does the <strong>warping</strong>: backward mapping, interpolation and borders, in fast compiled code.</li>
+</ul>
+</section>
+<section id="opencv-getrotationmatrix2d" class="slide level2">
+<h2>OpenCV: getRotationMatrix2D</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb54-1"><a href="" aria-hidden="true" tabindex="-1"></a>M <span class="op">=</span> cv2.getRotationMatrix2D(center, angle, scale)</span>
+<span id="cb54-2"><a href="" aria-hidden="true" tabindex="-1"></a><span class="co">#   center = (cx, cy): the point that stays in place, as (x, y)</span></span>
+<span id="cb54-3"><a href="" aria-hidden="true" tabindex="-1"></a><span class="co">#   angle:  in degrees, counter-clockwise on the screen</span></span>
+<span id="cb54-4"><a href="" aria-hidden="true" tabindex="-1"></a><span class="co">#   scale:  1.0 keeps the size</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>With <code>a = scale · cos(angle)</code> and <code>b = scale · sin(angle)</code>:</p>
+<pre><code>[[ a   b   (1 − a) · cx − b · cy ]
+ [−b   a   b · cx + (1 − a) · cy ]]</code></pre>
+<ul>
+<li>It is <code>T(c) · R · S · T(−c)</code>, "rotate around a point", with the last row dropped.</li>
+<li>Example: <code>((100, 50), 30, 2.0)</code> → <code>[[1.73 1 −123.2], [−1 1.73 63.4]]</code>.</li>
+</ul>
+</section>
+<section id="opencv-warpaffine" class="slide level2">
+<h2>OpenCV: warpAffine</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb56-1"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> cv2.warpAffine(src, M, dsize, flags<span class="op">=</span>cv2.INTER_LINEAR,</span>
+<span id="cb56-2"><a href="" aria-hidden="true" tabindex="-1"></a>                     borderMode<span class="op">=</span>cv2.BORDER_CONSTANT, borderValue<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>M</code>: a 2 × 3 matrix from the <strong>source to the output</strong>, like ours. OpenCV inverts it by itself.</li>
+<li><code>dsize</code>: the size of the <strong>output</strong>, <code>(width, height)</code>. It need not match the input.</li>
+<li><code>flags</code>: the interpolation (<code>INTER_NEAREST</code>, <code>INTER_LINEAR</code>, <code>INTER_CUBIC</code>).</li>
+<li><code>borderMode</code>, <code>borderValue</code>: what to use where the source position is outside the image.</li>
+</ul>
+</section>
+<section id="opencv-what-warpaffine-computes" class="slide level2">
+<h2>OpenCV: what warpAffine computes</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb57-1"><a href="" aria-hidden="true" tabindex="-1"></a>M_inv <span class="op">=</span> invert(M)                              <span class="co"># once</span></span>
+<span id="cb57-2"><a href="" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y <span class="kw">in</span> <span class="bu">range</span>(h_out):</span>
+<span id="cb57-3"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x <span class="kw">in</span> <span class="bu">range</span>(w_out):</span>
+<span id="cb57-4"><a href="" aria-hidden="true" tabindex="-1"></a>        sx, sy <span class="op">=</span> M_inv <span class="op">@</span> (x, y, <span class="dv">1</span>)             <span class="co"># backward mapping: where does it come from?</span></span>
+<span id="cb57-5"><a href="" aria-hidden="true" tabindex="-1"></a>        out[y, x] <span class="op">=</span> interpolate(src, sx, sy)   <span class="co"># outside the image: the border value</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>The same idea as our loop, in compiled code (about 0.3 ms instead of 1000 ms).</li>
+<li>With <code>INTER_NEAREST</code> it gives exactly our result (checked on a 400 × 300 image). With bilinear, at most 2 gray levels apart inside the image.</li>
+<li>It uses <strong>indices as positions</strong>: <code>(0, 0)</code> is the center of the top-left pixel.</li>
+</ul>
+</section>
+<section id="opencv-borders" class="slide level2">
+<h2>OpenCV: borders</h2>
+<p><img data-src="media/opencv_borders.png" class="" height="300"></p>
+<ul>
+<li>A rotated, shrunk image (30°, scale 0.7) with three <code>borderMode</code> values.</li>
+<li>Flags can be combined: <code>cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP</code> (<code>WARP_INVERSE_MAP</code>: <code>M</code> is already the output → source map).</li>
+</ul>
+</section>
+<section id="opencv-two-conventions" class="slide level2">
+<h2>OpenCV: two conventions</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb58-1"><a href="" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> np.array([[<span class="dv">0</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">250</span>]], np.uint8)</span>
+<span id="cb58-2"><a href="" aria-hidden="true" tabindex="-1"></a>M <span class="op">=</span> np.array([[<span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>]], <span class="bu">float</span>)            <span class="co"># scale x by 2</span></span>
+<span id="cb58-3"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-4"><a href="" aria-hidden="true" tabindex="-1"></a>cv2.resize(row, (<span class="dv">8</span>, <span class="dv">1</span>))</span>
+<span id="cb58-5"><a href="" aria-hidden="true" tabindex="-1"></a><span class="co"># [0 25 75 125 175 213 238 250]</span></span>
+<span id="cb58-6"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-7"><a href="" aria-hidden="true" tabindex="-1"></a>cv2.warpAffine(row, M, (<span class="dv">8</span>, <span class="dv">1</span>), borderMode<span class="op">=</span>cv2.BORDER_REPLICATE)</span>
+<span id="cb58-8"><a href="" aria-hidden="true" tabindex="-1"></a><span class="co"># [0 50 100 150 200 225 250 250]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>cv2.resize</code> matches the <strong>centers</strong> of the pixels (the half pixel, as in our slides).</li>
+<li><code>cv2.warpAffine</code> uses indices as positions: a scale matrix keeps pixel 0 in place, so the result is lopsided.</li>
+<li>Rotation about the center needs no fix, if the center is <code>((w − 1) / 2, (h − 1) / 2)</code>.</li>
+</ul>
+</section>
+<section id="opencv-resize" class="slide level2">
+<h2>OpenCV: resize</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb59-1"><a href="" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> cv2.resize(img, <span class="va">None</span>, fx<span class="op">=</span><span class="fl">0.5</span>, fy<span class="op">=</span><span class="fl">0.5</span>, interpolation<span class="op">=</span>cv2.INTER_AREA)</span>
+<span id="cb59-2"><a href="" aria-hidden="true" tabindex="-1"></a>big <span class="op">=</span> cv2.resize(img, (<span class="dv">2</span> <span class="op">*</span> w, <span class="dv">2</span> <span class="op">*</span> h), interpolation<span class="op">=</span>cv2.INTER_CUBIC)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Give either the output size <code>dsize = (width, height)</code> or the factors <code>fx</code>, <code>fy</code>.</li>
+<li>Sizes in OpenCV are <strong>(width, height)</strong>: the opposite of <code>img.shape</code>.</li>
 <li>Shrinking: <code>INTER_AREA</code> averages the pixels; nearest and bilinear skip pixels.</li>
 </ul>
 </section>
@@ -2313,12 +2406,151 @@ R \, P = \begin{bmatrix} 0.866 &amp; -0.5 \\ 0.5 &amp; 0.866 \end{bmatrix} \left
 <li>Loop → NumPy: ~100× faster. NumPy → OpenCV: ~100× faster again.</li>
 <li>OpenCV's first call is slower (~100 ms): measure more than once.</li>
 </ul>
+</section></section>
+<section>
+<section id="convolution" class="title-slide slide level1 center">
+<h1>Convolution</h1>
+
+</section>
+<section id="neighborhood-operations" class="slide level2">
+<h2>Neighborhood operations</h2>
+<ul>
+<li>Point operations (brightness, contrast, <code>lut[img]</code>): the new pixel depends <strong>only on the same pixel</strong>.</li>
+<li>Geometry: pixels move; each new pixel is read from one place in the source.</li>
+<li>Now: the new value depends on the pixel <strong>and its neighbors</strong>.</li>
+<li>The tool: a small table of weights, the <strong>kernel</strong>, slid over the image.</li>
+<li>Next: blur, sharpen, edges: all of them are a kernel.</li>
+</ul>
+</section>
+<section id="a-weighted-sum-of-the-neighbors-1d" class="slide level2">
+<h2>A weighted sum of the neighbors: 1D</h2>
+<p><img data-src="media/conv_1d.png" class="" height="300"></p>
+<ul>
+<li>Kernel <code>[1/3, 1/3, 1/3]</code>: each output is the average of 3 neighbors.</li>
+<li>The jump <code>12 → 60</code> becomes a ramp: <code>12, 28, 44, 60</code>.</li>
+</ul>
+</section>
+<section id="in-2d-one-output-pixel" class="slide level2">
+<h2>In 2D: one output pixel</h2>
+<p><img data-src="media/conv_2d_one.png" class="" height="300"></p>
+<ul>
+<li>Put the kernel on a 3 × 3 window, multiply <strong>pixel by pixel</strong>, add up: one output pixel.</li>
+<li>A kernel of nine <code>1/9</code> is the average of the window: a blur.</li>
+</ul>
+</section>
+<section id="the-formula-and-the-numpy" class="slide level2">
+<h2>The formula, and the NumPy</h2>
+<ul>
+<li>For a 3 × 3 kernel: <code>out[r, c] = Σ kernel[i, j] · img[r + i, c + j]</code>, for <code>i, j = 0, 1, 2</code>.</li>
+<li>In NumPy: slice the window, multiply, sum:</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb60-1"><a href="" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> img[r:r <span class="op">+</span> <span class="dv">3</span>, c:c <span class="op">+</span> <span class="dv">3</span>]       <span class="co"># 3 x 3 neighborhood (a view, no copy)</span></span>
+<span id="cb60-2"><a href="" aria-hidden="true" tabindex="-1"></a>value <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)      <span class="co"># * is elementwise, not a matrix product</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>out[r, c]</code> belongs to the <strong>center</strong> of its window: the pixel <code>(r + 1, c + 1)</code>.</li>
+</ul>
+</section>
+<section id="a-loop-over-the-whole-image" class="slide level2">
+<h2>A loop over the whole image</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb61-1"><a href="" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> filter_loop(img, kernel):</span>
+<span id="cb61-2"><a href="" aria-hidden="true" tabindex="-1"></a>    h, w <span class="op">=</span> img.shape</span>
+<span id="cb61-3"><a href="" aria-hidden="true" tabindex="-1"></a>    kh, kw <span class="op">=</span> kernel.shape                         <span class="co"># odd sizes, e.g. 3 x 3</span></span>
+<span id="cb61-4"><a href="" aria-hidden="true" tabindex="-1"></a>    out <span class="op">=</span> np.zeros((h <span class="op">-</span> kh <span class="op">+</span> <span class="dv">1</span>, w <span class="op">-</span> kw <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb61-5"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(out.shape[<span class="dv">0</span>]):</span>
+<span id="cb61-6"><a href="" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(out.shape[<span class="dv">1</span>]):</span>
+<span id="cb61-7"><a href="" aria-hidden="true" tabindex="-1"></a>            window <span class="op">=</span> img[r:r <span class="op">+</span> kh, c:c <span class="op">+</span> kw]      <span class="co"># the neighborhood</span></span>
+<span id="cb61-8"><a href="" aria-hidden="true" tabindex="-1"></a>            out[r, c] <span class="op">=</span> np.<span class="bu">sum</span>(window <span class="op">*</span> kernel)</span>
+<span id="cb61-9"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>The output is smaller than the image. Why? (next slide)</li>
+<li>Same result as <code>cv2.filter2D</code> (checked on a 400 × 300 image, away from the border).</li>
+</ul>
+</section>
+<section id="output-size" class="slide level2">
+<h2>Output size</h2>
+<p><img data-src="media/conv_valid.png" class="" height="330"></p>
+<ul>
+<li>The window must fit inside the image: <code>(h − kh + 1) × (w − kw + 1)</code>.</li>
+<li>A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.</li>
+</ul>
+</section>
+<section id="padding" class="slide level2">
+<h2>Padding</h2>
+<p><img data-src="media/conv_padding.png" class="" height="250"></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb62-1"><a href="" aria-hidden="true" tabindex="-1"></a>padded <span class="op">=</span> np.pad(img, <span class="dv">1</span>, mode<span class="op">=</span><span class="st">"edge"</span>)   <span class="co"># for a 3 x 3 kernel</span></span>
+<span id="cb62-2"><a href="" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> filter_loop(padded, kernel)      <span class="co"># the same size as img</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>For a <code>k × k</code> kernel, pad by <code>k // 2</code>.</li>
+<li>Zeros darken the border of a blurred image; copying or mirroring does not.</li>
+<li><code>cv2.filter2D</code> mirrors by default (<code>BORDER_REFLECT_101</code>, the same as <code>mode="reflect"</code>).</li>
+</ul>
+</section>
+<section id="types-and-ranges" class="slide level2">
+<h2>Types and ranges</h2>
+<ul>
+<li><code>window * kernel</code> with a <code>float</code> kernel is <code>float64</code>: no overflow, even if <code>img</code> is <code>uint8</code>.</li>
+<li>The output is not an image yet: a sharpening kernel gave values from −106 to 355 on our test image.</li>
+<li>Back to an image: <code>np.clip(out, 0, 255).round().astype(np.uint8)</code>.</li>
+<li>Weights that add up to 1 keep the brightness (blur). Weights that add up to 0 give values around 0 (edges): next session.</li>
+</ul>
+</section>
+<section id="convolution-or-correlation" class="slide level2">
+<h2>Convolution or correlation?</h2>
+<p><img data-src="media/conv_flip.png" class="" height="240"></p>
+<ul>
+<li>What we computed is <strong>cross-correlation</strong>: the window as is.</li>
+<li><strong>Convolution</strong> flips the kernel in both directions: <code>kernel[::-1, ::-1]</code>.</li>
+<li>With the 1 on the right, correlation moves the bright pixel left; convolution moves it right.</li>
+<li>Symmetric kernels (box, Gaussian): no difference. <code>cv2.filter2D</code> and the "convolution" layers of CNN libraries compute correlation.</li>
+</ul>
+</section>
+<section id="why-flip" class="slide level2">
+<h2>💡 Why flip?</h2>
+<ul>
+<li>Convolution has nice algebra: <code>a * b = b * a</code> and <code>(a * b) * c = a * (b * c)</code>. Correlation has neither.</li>
+<li>So two filters in a row are one filter: the convolution of the two kernels.</li>
+<li>In CNNs the kernel is learned, so a flip changes nothing: that is why the libraries skip it.</li>
+</ul>
+</section>
+<section id="what-can-a-kernel-do" class="slide level2">
+<h2>What can a kernel do?</h2>
+<p><img data-src="media/conv_examples.png" class="" height="260"></p>
+<ul>
+<li>A bigger kernel blurs more, and costs more: <code>k²</code> multiplications per pixel.</li>
+<li>Next: Gaussian, sharpen, edges (Sobel). The same loop, a different kernel.</li>
+</ul>
+</section>
+<section id="how-fast-1" class="slide level2">
+<h2>How fast?</h2>
+<p>A 3 × 3 kernel on a 400 × 300 gray image:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>time</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Python loop (<code>filter_loop</code>)</td>
+<td>~600 ms</td>
+</tr>
+<tr class="even">
+<td><code>cv2.filter2D</code></td>
+<td>~1 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>About 600 times faster: the same story as the warp.</li>
+<li>Next: no loops in NumPy, with <code>sliding_window_view</code>.</li>
+</ul>
 
 </section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-11-26 09:31</p>
+<p>Digital Image Processing · updated 2026-12-15 15:08</p>
 </div>
 </div></div>
 

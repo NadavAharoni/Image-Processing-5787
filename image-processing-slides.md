@@ -1763,6 +1763,27 @@ np.argwhere(out == 255)     # [[15 10]]: row 15, below the center
 
 ## Backward mapping
 
+![](media/backward_idea1.png){.nostretch height=400}
+
+- We start with an **empty** output image (white) and a source image with colors.
+- What color should each output pixel get?
+
+## Backward mapping
+
+![](media/backward_idea2.png){.nostretch height=400}
+
+- Take the center of each output pixel and apply the **inverse** transformation `M⁻¹`.
+- It lands somewhere inside the source image, usually **between** pixel centers.
+
+## Backward mapping
+
+![](media/backward_idea3.png){.nostretch height=400}
+
+- The output pixel gets the color found at that place in the source.
+- Nearest pixel center → **nearest neighbor**. But the point is between 4 pixels: why not mix them? → interpolation.
+
+## Backward mapping: summary
+
 - For each **output** pixel `(x, y)`: where did it come from?
   `(sx, sy, 1) = M⁻¹ (x, y, 1)` — the inverse matrix.
 - Every output pixel gets exactly one value: no holes.
@@ -1840,18 +1861,96 @@ out[inside] = img[r[inside], c[inside]]      # all pixels at once
 
 - Bilinear in NumPy and bilinear in `cv2.warpAffine` differ by at most 1–2 inside the image.
 
-## OpenCV
+## OpenCV: two steps
 
 ```python
-M = cv2.getRotationMatrix2D((cx, cy), 30, 1.0)               # 2x3
-out = cv2.warpAffine(img, M, (w, h))                          # bilinear
-out = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_NEAREST)
+M = cv2.getRotationMatrix2D((cx, cy), 30, 1.0)   # step 1: build a 2x3 matrix (no image yet)
+out = cv2.warpAffine(img, M, (w, h))             # step 2: warp the image with it
+```
 
+- `cv2` is the Python module of OpenCV: both functions live in it.
+- `getRotationMatrix2D` only **computes numbers**: the top two rows of a 3 × 3 matrix.
+- `warpAffine` does the **warping**: backward mapping, interpolation and borders, in fast compiled code.
+
+## OpenCV: getRotationMatrix2D
+
+```python
+M = cv2.getRotationMatrix2D(center, angle, scale)
+#   center = (cx, cy): the point that stays in place, as (x, y)
+#   angle:  in degrees, counter-clockwise on the screen
+#   scale:  1.0 keeps the size
+```
+
+With `a = scale · cos(angle)` and `b = scale · sin(angle)`:
+
+```
+[[ a   b   (1 − a) · cx − b · cy ]
+ [−b   a   b · cx + (1 − a) · cy ]]
+```
+
+- It is `T(c) · R · S · T(−c)`, "rotate around a point", with the last row dropped.
+- Example: `((100, 50), 30, 2.0)` → `[[1.73 1 −123.2], [−1 1.73 63.4]]`.
+
+## OpenCV: warpAffine
+
+```python
+out = cv2.warpAffine(src, M, dsize, flags=cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+```
+
+- `M`: a 2 × 3 matrix from the **source to the output**, like ours. OpenCV inverts it by itself.
+- `dsize`: the size of the **output**, `(width, height)`. It need not match the input.
+- `flags`: the interpolation (`INTER_NEAREST`, `INTER_LINEAR`, `INTER_CUBIC`).
+- `borderMode`, `borderValue`: what to use where the source position is outside the image.
+
+## OpenCV: what warpAffine computes
+
+```python
+M_inv = invert(M)                              # once
+for y in range(h_out):
+    for x in range(w_out):
+        sx, sy = M_inv @ (x, y, 1)             # backward mapping: where does it come from?
+        out[y, x] = interpolate(src, sx, sy)   # outside the image: the border value
+```
+
+- The same idea as our loop, in compiled code (about 0.3 ms instead of 1000 ms).
+- With `INTER_NEAREST` it gives exactly our result (checked on a 400 × 300 image).
+  With bilinear, at most 2 gray levels apart inside the image.
+- It uses **indices as positions**: `(0, 0)` is the center of the top-left pixel.
+
+## OpenCV: borders
+
+![](media/opencv_borders.png){.nostretch height=300}
+
+- A rotated, shrunk image (30°, scale 0.7) with three `borderMode` values.
+- Flags can be combined: `cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP` (`WARP_INVERSE_MAP`: `M` is already the output → source map).
+
+## OpenCV: two conventions
+
+```python
+row = np.array([[0, 100, 200, 250]], np.uint8)
+M = np.array([[2, 0, 0], [0, 1, 0]], float)            # scale x by 2
+
+cv2.resize(row, (8, 1))
+# [0 25 75 125 175 213 238 250]
+
+cv2.warpAffine(row, M, (8, 1), borderMode=cv2.BORDER_REPLICATE)
+# [0 50 100 150 200 225 250 250]
+```
+
+- `cv2.resize` matches the **centers** of the pixels (the half pixel, as in our slides).
+- `cv2.warpAffine` uses indices as positions: a scale matrix keeps pixel 0 in place, so the result is lopsided.
+- Rotation about the center needs no fix, if the center is `((w − 1) / 2, (h − 1) / 2)`.
+
+## OpenCV: resize
+
+```python
 small = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
 big = cv2.resize(img, (2 * w, 2 * h), interpolation=cv2.INTER_CUBIC)
 ```
 
-- Sizes in OpenCV are **(width, height)** — the opposite of `img.shape`.
+- Give either the output size `dsize = (width, height)` or the factors `fx`, `fy`.
+- Sizes in OpenCV are **(width, height)**: the opposite of `img.shape`.
 - Shrinking: `INTER_AREA` averages the pixels; nearest and bilinear skip pixels.
 
 ## How fast?
@@ -1867,3 +1966,117 @@ Rotating a 400 × 300 color image by 30°:
 
 - Loop → NumPy: ~100× faster. NumPy → OpenCV: ~100× faster again.
 - OpenCV's first call is slower (~100 ms): measure more than once.
+
+# Convolution
+
+## Neighborhood operations
+
+- Point operations (brightness, contrast, `lut[img]`): the new pixel depends **only on the same pixel**.
+- Geometry: pixels move; each new pixel is read from one place in the source.
+- Now: the new value depends on the pixel **and its neighbors**.
+- The tool: a small table of weights, the **kernel**, slid over the image.
+- Next: blur, sharpen, edges: all of them are a kernel.
+
+## A weighted sum of the neighbors: 1D
+
+![](media/conv_1d.png){.nostretch height=300}
+
+- Kernel `[1/3, 1/3, 1/3]`: each output is the average of 3 neighbors.
+- The jump `12 → 60` becomes a ramp: `12, 28, 44, 60`.
+
+## In 2D: one output pixel
+
+![](media/conv_2d_one.png){.nostretch height=300}
+
+- Put the kernel on a 3 × 3 window, multiply **pixel by pixel**, add up: one output pixel.
+- A kernel of nine `1/9` is the average of the window: a blur.
+
+## The formula, and the NumPy
+
+- For a 3 × 3 kernel: `out[r, c] = Σ kernel[i, j] · img[r + i, c + j]`, for `i, j = 0, 1, 2`.
+- In NumPy: slice the window, multiply, sum:
+
+```python
+window = img[r:r + 3, c:c + 3]       # 3 x 3 neighborhood (a view, no copy)
+value = np.sum(window * kernel)      # * is elementwise, not a matrix product
+```
+
+- `out[r, c]` belongs to the **center** of its window: the pixel `(r + 1, c + 1)`.
+
+## A loop over the whole image
+
+```python
+def filter_loop(img, kernel):
+    h, w = img.shape
+    kh, kw = kernel.shape                         # odd sizes, e.g. 3 x 3
+    out = np.zeros((h - kh + 1, w - kw + 1))
+    for r in range(out.shape[0]):
+        for c in range(out.shape[1]):
+            window = img[r:r + kh, c:c + kw]      # the neighborhood
+            out[r, c] = np.sum(window * kernel)
+    return out
+```
+
+- The output is smaller than the image. Why? (next slide)
+- Same result as `cv2.filter2D` (checked on a 400 × 300 image, away from the border).
+
+## Output size
+
+![](media/conv_valid.png){.nostretch height=330}
+
+- The window must fit inside the image: `(h − kh + 1) × (w − kw + 1)`.
+- A 400 × 300 image and a 3 × 3 kernel give 398 × 298: the border is lost.
+
+## Padding
+
+![](media/conv_padding.png){.nostretch height=250}
+
+```python
+padded = np.pad(img, 1, mode="edge")   # for a 3 x 3 kernel
+out = filter_loop(padded, kernel)      # the same size as img
+```
+
+- For a `k × k` kernel, pad by `k // 2`.
+- Zeros darken the border of a blurred image; copying or mirroring does not.
+- `cv2.filter2D` mirrors by default (`BORDER_REFLECT_101`, the same as `mode="reflect"`).
+
+## Types and ranges
+
+- `window * kernel` with a `float` kernel is `float64`: no overflow, even if `img` is `uint8`.
+- The output is not an image yet: a sharpening kernel gave values from −106 to 355 on our test image.
+- Back to an image: `np.clip(out, 0, 255).round().astype(np.uint8)`.
+- Weights that add up to 1 keep the brightness (blur). Weights that add up to 0 give values around 0 (edges): next session.
+
+## Convolution or correlation?
+
+![](media/conv_flip.png){.nostretch height=240}
+
+- What we computed is **cross-correlation**: the window as is.
+- **Convolution** flips the kernel in both directions: `kernel[::-1, ::-1]`.
+- With the 1 on the right, correlation moves the bright pixel left; convolution moves it right.
+- Symmetric kernels (box, Gaussian): no difference. `cv2.filter2D` and the "convolution" layers of CNN libraries compute correlation.
+
+## 💡 Why flip?
+
+- Convolution has nice algebra: `a * b = b * a` and `(a * b) * c = a * (b * c)`. Correlation has neither.
+- So two filters in a row are one filter: the convolution of the two kernels.
+- In CNNs the kernel is learned, so a flip changes nothing: that is why the libraries skip it.
+
+## What can a kernel do?
+
+![](media/conv_examples.png){.nostretch height=260}
+
+- A bigger kernel blurs more, and costs more: `k²` multiplications per pixel.
+- Next: Gaussian, sharpen, edges (Sobel). The same loop, a different kernel.
+
+## How fast?
+
+A 3 × 3 kernel on a 400 × 300 gray image:
+
+| | time |
+|---|---|
+| Python loop (`filter_loop`) | ~600 ms |
+| `cv2.filter2D` | ~1 ms |
+
+- About 600 times faster: the same story as the warp.
+- Next: no loops in NumPy, with `sliding_window_view`.
