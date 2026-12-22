@@ -26,6 +26,12 @@
   font-size: 0.8em;
 }
 
+/* A thin line between table columns (not inside the interactive matrices) */
+.reveal table:not(.tryit-mat) th + th,
+.reveal table:not(.tryit-mat) td + td {
+  border-left: 1px solid #999;
+}
+
 /* Small print: sources and notes. Wrap as [text]{.small} */
 .reveal .small {
   font-size: 0.5em;

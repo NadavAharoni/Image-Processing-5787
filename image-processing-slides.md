@@ -2258,6 +2258,7 @@ $$
 
 - The pixel plus its difference from its 4 neighbors: edges get stronger.
 - The weights add up to 1: the brightness stays the same.
+- Color image: each channel (B, G, R) is sharpened separately.
 
 ## Sharpen: step by step
 
@@ -2370,6 +2371,15 @@ plt.imshow(mag, cmap="gray")
 
 - `cv2.filter2D(gray, -1, Gx)` with a `uint8` image gives a `uint8` result: negative values become 0 (saturation).
 - Half of the edges disappear. Compute in `float`, then show `np.abs(gx)` or the magnitude.
+
+## Sobel: edges in a color image
+
+![](media/sobel_color.png){.nostretch height=260}
+
+- Usually we run Sobel on the gray image: most edges change the brightness.
+- Not here: red `(200, 0, 0)` and green `(0, 102, 0)` (RGB) both become gray 60, and the edge is lost.
+- The channels still have it: R drops from 200 to 0, and G rises from 0 to 102.
+- So: run Sobel on each channel, and keep the largest `|Gx|` at each pixel.
 
 ## Convolution in OpenCV
 
