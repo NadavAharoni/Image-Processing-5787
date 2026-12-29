@@ -14,3 +14,4 @@ __pycache__/
 !exercises.html
 !exercises_files/
 !demos/*.html
+!zoom.html

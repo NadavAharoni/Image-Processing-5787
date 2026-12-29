@@ -1,0 +1,60 @@
+<!-- Click a figure to see it full screen: the wheel zooms (around the mouse), dragging moves it, a click or Esc closes.
+     Used by image-processing-slides.md (include-after-body). -->
+<style>
+  .reveal .slides img { cursor: zoom-in; }
+  #zoom-overlay { position: fixed; inset: 0; z-index: 1000; background: #fff;
+                  display: none; overflow: hidden; cursor: grab; }
+  #zoom-overlay.open { display: block; }
+  #zoom-overlay img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; max-height: none;
+                      user-select: none; -webkit-user-drag: none; }
+  #zoom-overlay .zoom-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+                             font: 16px sans-serif; color: #888; }
+</style>
+<div id="zoom-overlay"><img alt=""><div class="zoom-hint">wheel: zoom · drag: move · click or Esc: close</div></div>
+<script>
+(function () {
+  const overlay = document.getElementById("zoom-overlay");
+  const big = overlay.querySelector("img");
+  let scale = 1, x = 0, y = 0, drag = null, moved = false;
+
+  function show() { big.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; }
+
+  function open(src) {
+    big.onload = () => {
+      // natural size; SVGs without a width get the window width
+      const w = big.naturalWidth || innerWidth, h = big.naturalHeight || innerHeight;
+      big.style.width = w + "px"; big.style.height = h + "px";
+      scale = 0.95 * Math.min(innerWidth / w, innerHeight / h);
+      x = (innerWidth - w * scale) / 2; y = (innerHeight - h * scale) / 2;
+      show();
+    };
+    big.src = src;
+    overlay.classList.add("open");
+  }
+  function close() { overlay.classList.remove("open"); }
+
+  document.querySelectorAll(".reveal .slides img").forEach(img =>
+    img.addEventListener("click", e => { e.stopPropagation(); open(img.currentSrc || img.src); }));
+
+  overlay.addEventListener("wheel", e => {
+    e.preventDefault();
+    const k = Math.exp(-e.deltaY * 0.0015);
+    x = e.clientX - (e.clientX - x) * k; y = e.clientY - (e.clientY - y) * k;   // keep the point under the mouse
+    scale *= k; show();
+  }, { passive: false });
+  overlay.addEventListener("pointerdown", e => { drag = { px: e.clientX, py: e.clientY, x, y }; moved = false; });
+  overlay.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    x = drag.x + dx; y = drag.y + dy; show();
+  });
+  overlay.addEventListener("pointerup", () => { drag = null; if (!moved) close(); });
+  // Esc closes; while open, keys don't reach reveal.js (no slide change, no overview)
+  document.addEventListener("keydown", e => {
+    if (!overlay.classList.contains("open")) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.key === "Escape") close();
+  }, true);
+})();
+</script>

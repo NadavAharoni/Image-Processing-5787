@@ -123,3 +123,63 @@
 .reveal .small-math {
   font-size: 0.72em;
 }
+
+/* A data table as in a spreadsheet: full width, small font, wrapped headers, the answer column y in its own color */
+.reveal table.data-table {
+  width: 100%;
+  font-size: 0.55em;
+  line-height: 1.2;
+  border-collapse: collapse;
+}
+.reveal table.data-table th,
+.reveal table.data-table td {
+  border: 1px solid #b7c0d0;
+  padding: 0.18em 0.25em;
+  text-align: center;
+  vertical-align: middle;
+}
+.reveal table.data-table th {
+  background: #dde8f8;
+}
+.reveal table.data-table .y {
+  background: #fff2cc;
+  font-weight: bold;
+}
+.reveal table.data-table th.y {
+  background: #ffe08a;
+}
+
+/* Photos side by side, each with a caption */
+.reveal .photo-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+.reveal .photo-row figure {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+.reveal .photo-row img {
+  height: 195px;
+  margin: 0;
+}
+.reveal .photo-row figcaption {
+  font-size: 0.7em;
+  font-weight: bold;
+}
+
+/* The row above a data table that names its two parts, the features X and the answer y */
+.reveal table.data-table tr.groups th {
+  font-size: 1.25em;
+  font-weight: bold;
+  background: #b9cdf0;
+  border: 2px solid #5b7fbf;
+}
+.reveal table.data-table tr.groups th.y {
+  background: #ffd24d;
+  border-color: #c99400;
+}
+.reveal table.data-table tr.groups td {
+  border: none;
+}

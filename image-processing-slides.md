@@ -14,6 +14,7 @@ format:
     css: slides.css
     code-line-numbers: false
     highlight-style: github
+    include-after-body: zoom.html   # click a figure to zoom
     include-in-header:
       text: |
         <!-- MathJax 2: no "fast preview" copy of each formula (it was sometimes left on the slide, so a kernel showed twice) -->
@@ -2411,3 +2412,1655 @@ A 3 × 3 kernel on a 400 × 300 gray image:
 | `cv2.filter2D` | ~1 ms |
 
 - About 600 times faster: the same story as the warp.
+
+# An introduction to neural networks
+
+# Learning from examples
+
+## Who chooses the weights?
+
+- So far, **we** chose the kernels for blur, sharpen and Sobel. Each kernel is a small table of weights.
+- To blur or to find edges, we know which weights to use.
+- To tell a cat from a dog? A sick patient from a healthy one? Nobody knows the weights.
+- The new idea is to **learn** the weights from examples.
+
+## Cleveland heart disease data
+
+![](media/ni_table_cleveland.png){.nostretch width=92%}
+
+- Each **row** is one patient, and each **column** is one feature. The last column is the **class**. [Click the table to zoom.]{.small}
+
+## Cleveland heart disease
+
+![](media/ni_cleveland.png){.nostretch height=390}
+
+- This plot shows only **2** of the 13 features, age and maximum heart rate (`thalach`). Each point is one patient, and the color says whether the patient has heart disease.
+
+## Wisconsin breast cancer data
+
+![](media/ni_table_wisconsin.png){.nostretch width=100%}
+
+- Each **row** is one tumor with 30 measurements. The class says whether it is malignant or benign. [Click the table to zoom.]{.small}
+
+## Wisconsin breast cancer
+
+![](media/ni_wisconsin.png){.nostretch height=430}
+
+- This plot shows only **2** of the 30 features, texture and smoothness. Each point is one tumor. Is it benign or malignant?
+
+## Data as a table
+
+| sample | feature 1: texture | feature 2: smoothness | label y |
+|---|---|---|---|
+| 1 | 10.38 | 0.1184 | 1 (malignant) |
+| 2 | 17.77 | 0.0847 | 1 (malignant) |
+| 3 | 21.25 | 0.1096 | 1 (malignant) |
+| ... | ... | ... | ... |
+
+- Every **row** is one sample. Every **column** is one feature.
+- The label **y** is the right answer, either 0 or 1.
+
+## Real data has many more features
+
+- The Cleveland data has 13 features, such as age, sex, blood pressure and cholesterol.
+- The Wisconsin data has 30 features. A 28 × 28 image has 784 features.
+- We start with **2**, because we can draw them. All the formulas stay the same with 784.
+
+## Our goal
+
+- Given a **new** patient, with no label, say which class it is.
+- With 2 features, we want a **line** that separates the two colors as well as possible.
+- With 3 features we need a plane, and with more features a "hyperplane".
+
+## Three features: one more column
+
+| sample | feature 1: texture | feature 2: smoothness | feature 3: mean radius | label y |
+|---|---|---|---|---|
+| 1 | 10.38 | 0.1184 | 17.99 | 1 (malignant) |
+| 2 | 17.77 | 0.0847 | 20.57 | 1 (malignant) |
+| 3 | 21.25 | 0.1096 | 19.69 | 1 (malignant) |
+| ... | ... | ... | ... | ... |
+
+- These are the same Wisconsin tumors, with one more measurement, the **mean radius**.
+- With 2 features, a sample is a point $(x_1, x_2)$ on a **plane**.
+- With 3 features, a sample is a point $(x_1, x_2, x_3)$ in **space**.
+
+## Three features: points in space
+
+```{=html}
+<div style="display:flex; gap:24px; justify-content:center; align-items:flex-start">
+  <canvas id="p3d-canvas" width="660" height="520" data-prevent-swipe
+          style="cursor:grab; touch-action:none; border:1px solid #c8d3e6"></canvas>
+  <div style="font-size:0.6em; width:300px; text-align:left">
+    <p><b>Drag</b> to rotate.</p>
+    <p><span style="color:#4477aa">●</span> benign (0)<br><span style="color:#ee6655">●</span> malignant (1)</p>
+    <p><button id="p3d-top" style="font-size:1em">From above: 2 features</button></p>
+    <p><button id="p3d-space" style="font-size:1em">3D view</button></p>
+    <p><button id="p3d-plane" style="font-size:1em">Show plane</button></p>
+    <p><button id="p3d-side" style="font-size:1em">Look along the plane</button></p>
+    <p style="color:#666">Each feature is standardized: subtract its mean, divide by its standard deviation.</p>
+  </div>
+</div>
+<script src="media/nn_3d_data.js"></script>
+<script>
+(function () {
+  const c = document.getElementById("p3d-canvas"), g = c.getContext("2d");
+  const W = c.width, H = c.height, P = NN3D.points, w = NN3D.w, b = NN3D.b;
+  const lo = [0, 1, 2].map(k => Math.min(...P.map(p => p[k])));
+  const hi = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
+  const mid = lo.map((v, k) => (v + hi[k]) / 2);
+  const SCALE = 49;
+  const dot = (a, d) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
+  const unit = a => a.map(v => v / Math.hypot(...a));
+  const cross = (a, d) => [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]];
+  let yaw = 0, pitch = Math.PI / 2, plane = false, drag = null, timer = null;
+  // screen right, screen up, and the direction toward the viewer, in data coordinates
+  function axes() {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [[cy, sy, 0], [-sy * sp, cy * sp, cp], [sy * cp, -cy * cp, sp]];
+  }
+  let right, up, toward;
+  function project(p) {
+    const d = p.map((v, k) => v - mid[k]);
+    return [W / 2 + SCALE * dot(d, right), H / 2 - SCALE * dot(d, up)];
+  }
+  function line(a, d, color, width) {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    g.moveTo(...project(a)); g.lineTo(...project(d)); g.stroke();
+  }
+  const corner = i => [0, 1, 2].map(k => (i >> k & 1) ? hi[k] : lo[k]);
+  const edges = [];
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 3; k++) if (!(i >> k & 1)) edges.push([corner(i), corner(i | 1 << k)]);
+  // the plane inside the box: where it crosses the box edges, ordered around the center
+  const cut = [];
+  for (const [a, d] of edges) {
+    const za = dot(w, a) + b, zd = dot(w, d) + b;
+    if (za * zd < 0) cut.push(a.map((v, k) => v + (d[k] - v) * za / (za - zd)));
+  }
+  const center = [0, 1, 2].map(k => cut.reduce((s, p) => s + p[k], 0) / cut.length);
+  const e1 = unit(cut[0].map((v, k) => v - center[k])), e2 = unit(cross(w, e1));
+  const angle = p => { const d = p.map((v, k) => v - center[k]); return Math.atan2(dot(d, e2), dot(d, e1)); };
+  cut.sort((p, q) => angle(p) - angle(q));
+
+  function points(list) {
+    list.sort((p, q) => dot(p, toward) - dot(q, toward));
+    for (const p of list) {
+      g.fillStyle = p[3] ? "rgba(238,102,85,0.8)" : "rgba(68,119,170,0.8)";
+      g.beginPath(); g.arc(...project(p), 3.5, 0, 7); g.fill();
+    }
+  }
+  function draw() {
+    [right, up, toward] = axes();
+    g.clearRect(0, 0, W, H);
+    for (const [a, d] of edges) line(a, d, "#ddd", 1);
+    if (plane) {
+      const near = Math.sign(dot(w, toward)) || 1;
+      points(P.filter(p => (dot(w, p) + b) * near <= 0));   // behind the plane
+      g.fillStyle = "rgba(120,120,120,0.35)"; g.strokeStyle = "#555"; g.lineWidth = 1.5;
+      g.beginPath();
+      cut.forEach((p, i) => i ? g.lineTo(...project(p)) : g.moveTo(...project(p)));
+      g.closePath(); g.fill(); g.stroke();
+      points(P.filter(p => (dot(w, p) + b) * near > 0));    // in front of it
+    } else points(P.slice());
+    g.font = "18px sans-serif"; g.textAlign = "center"; g.fillStyle = "#222";
+    ["x1: texture", "x2: smoothness", "x3: mean radius"].forEach((name, k) => {
+      const end = lo.map((v, j) => j === k ? hi[j] : v);
+      line(lo, end, "#333", 2);
+      const [x, y] = project(end.map((v, j) => j === k ? v + 0.45 : v));
+      // an axis pointing at the viewer has no length on the screen: no label
+      if (Math.abs(toward[k]) < 0.97) g.fillText(name, Math.max(65, Math.min(W - 65, x)), Math.max(18, Math.min(H - 6, y)));
+    });
+  }
+  function turn(toYaw, toPitch) {
+    clearInterval(timer);
+    const y0 = yaw, p0 = pitch;
+    const dy = Math.atan2(Math.sin(toYaw - y0), Math.cos(toYaw - y0));
+    let n = 0;
+    timer = setInterval(() => {
+      const t = ++n / 30, s = t * t * (3 - 2 * t);
+      yaw = y0 + dy * s; pitch = p0 + (toPitch - p0) * s; draw();
+      if (n === 30) clearInterval(timer);
+    }, 25);
+  }
+  c.addEventListener("pointerdown", e => { clearInterval(timer); drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointerup", () => drag = null);
+  c.addEventListener("pointercancel", () => drag = null);
+  c.addEventListener("pointermove", e => {
+    if (!drag) return;
+    yaw -= (e.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag[1]) * 0.01));
+    drag = [e.clientX, e.clientY];
+    draw();
+  });
+  const button = (id, action) => {
+    const el = document.getElementById(id);
+    el.onclick = () => { action(el); el.blur(); };   // blur: the space key goes back to the slides
+  };
+  button("p3d-top", () => turn(0, Math.PI / 2));
+  button("p3d-space", () => turn(0.6, 0.35));
+  button("p3d-plane", el => { plane = !plane; el.textContent = plane ? "Hide plane" : "Show plane"; draw(); });
+  // yaw at which the viewing direction lies inside the plane, at a small pitch
+  button("p3d-side", () => {
+    const pt = 0.1, r = Math.hypot(w[0], w[1]);
+    turn(Math.atan2(w[1], w[0]) + Math.asin(Math.max(-1, Math.min(1, -w[2] * Math.sin(pt) / (r * Math.cos(pt))))), pt);
+  });
+  draw();
+})();
+</script>
+```
+
+## Three features: a separating plane
+
+With 2 features, we separate with a **line**.
+
+$$
+w_1 x_1 + w_2 x_2 + b = 0
+$$
+
+With 3 features, we separate with a **plane**. One more feature needs one more weight.
+
+$$
+w_1 x_1 + w_2 x_2 + w_3 x_3 + b = 0
+$$
+
+- Put a point in the left side of the equation and call the result $z$.
+- When $z > 0$, the point is on one side of the plane (malignant). When $z < 0$, it is on the other side (benign).
+- **Choosing a plane = choosing four numbers.**
+
+## A plane for our data
+
+The computer found these four numbers from the 569 samples (we will see how):
+
+$$
+z = 1.64\,x_1 + 2.03\,x_2 + 4.92\,x_3 - 1.00
+$$
+
+Sample 1, after standardization: $x = (-2.07,\; 1.57,\; 1.10)$
+
+$$
+z = 1.64 \cdot (-2.07) + 2.03 \cdot 1.57 + 4.92 \cdot 1.10 - 1.00 \approx 4.2
+$$
+
+- Since $z > 0$, the plane says **malignant**, and the label of sample 1 is indeed malignant. ✔
+- The largest weight is $w_3$, so the radius has the strongest influence on $z$.
+
+## Two features or three?
+
+| | boundary | correct | accuracy |
+|---|---|---|---|
+| 2 features: texture, smoothness | line | 437 of 569 | 76.8% |
+| 3 features: + mean radius | plane | 531 of 569 | 93.3% |
+
+- One more feature, and the two colors separate much better.
+- To compare, always answering "benign" is right for 357 of 569 tumors (62.7%).
+
+[Counted on the same 569 samples that were used to find the line and the plane.]{.small}
+
+## More than three features
+
+- With 1 feature, a sample is a number on a line.
+- With 2 features, it is a point on a plane, and we separate with a **line**.
+- With 3 features, it is a point in space, and we separate with a **plane**.
+- With 4 features or more, we **cannot draw** it.
+
+. . .
+
+But we can still **compute** it: the formula just gets longer.
+
+## A longer formula
+
+| features | $z$ | the boundary $z = 0$ |
+|---|---|---|
+| 2 | $w_1 x_1 + w_2 x_2 + b$ | line |
+| 3 | $w_1 x_1 + w_2 x_2 + w_3 x_3 + b$ | plane |
+| $n$ | $w_1 x_1 + w_2 x_2 + \dots + w_n x_n + b$ | **hyperplane** |
+
+- A **hyperplane** is the name for the "plane" when there are more than 3 features.
+- Every feature has its own weight. There is still one bias $b$.
+
+## Thirty features, 784 features
+
+| data | features | weights | correct |
+|---|---|---|---|
+| Wisconsin, all the measurements | 30 | 30 (and $b$) | 562 of 569 (98.8%) |
+| A 28 × 28 image, one feature per pixel | 784 | 784 (and $b$) | |
+
+The code is the same for any number of features.
+
+```python
+z = X @ w + b         # one z for every sample (every row of X)
+malignant = z > 0
+```
+
+## Same scale for both features
+
+![](media/ni_standardize.png){.nostretch height=340}
+
+- Texture is around 20 and smoothness is around 0.1. These are very different scales.
+- We bring both features to the same scale. This is called to **standardize** them.
+
+## How to standardize
+
+For each column (feature), we compute its mean $\mu$ and its standard deviation $s$ over all $N$ samples.
+
+$$
+\mu = \frac{1}{N} \sum_{i=1}^{N} x_i
+\qquad
+s = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2}
+\qquad
+x_i' = \frac{x_i - \mu}{s}
+$$
+
+In NumPy, `axis=0` computes a separate mean and standard deviation for every column.
+
+```python
+X = (X - X.mean(axis=0)) / X.std(axis=0)
+```
+
+## Standardizing our data
+
+| | texture | smoothness |
+|---|---|---|
+| mean $\mu$ | 19.29 | 0.0964 |
+| standard deviation $s$ | 4.30 | 0.0141 |
+
+The first three samples, before and after standardizing:
+
+| sample | texture | smoothness | $x_1$ | $x_2$ |
+|---|---|---|---|---|
+| 1 | 10.38 | 0.1184 | -2.07 | 1.57 |
+| 2 | 17.77 | 0.0847 | -0.35 | -0.83 |
+| 3 | 21.25 | 0.1096 | 0.46 | 0.94 |
+
+$$
+\text{Sample 1:} \quad x_1 = \frac{10.38 - 19.29}{4.30} = -2.07
+\qquad
+x_2 = \frac{0.1184 - 0.0964}{0.0141} = 1.57
+$$
+
+## Which line is best?
+
+![](media/ni_guesses.png){.nostretch height=430}
+
+- We can guess lines. We need a **number** that says how good a line is.
+
+# A perceptron
+
+## A line, written with weights
+
+$$
+z = w_1 x_1 + w_2 x_2 + b
+$$
+
+- $w_1$ and $w_2$ are the **weights**, and $b$ is the **bias**.
+- The line is all the points where $z = 0$.
+- On one side of the line $z > 0$, on the other $z < 0$.
+- **Choosing a line = choosing three numbers.**
+
+## Example: three points
+
+::: {.columns}
+::: {.column width="55%"}
+![](media/ni_toy_line.png){.nostretch height=420}
+:::
+::: {.column width="45%"}
+$w = (1, 2)$, $b = -4$
+
+$$
+z = x_1 + 2 x_2 - 4
+$$
+
+| point | z |
+|---|---|
+| P (4, 2) | 4 + 4 − 4 = **4** |
+| Q (1, 1) | 1 + 2 − 4 = **−1** |
+| R (2, 1) | 2 + 2 − 4 = **0** |
+:::
+:::
+
+## What z tells us
+
+::: {.columns}
+::: {.column width="55%"}
+![](media/ni_toy_line.png){.nostretch height=420}
+:::
+::: {.column width="45%"}
+- The **sign** of z says on which side of the line the point is.
+- The **size** of z grows with the distance from the line.
+- P has $z = 4$ and is far from the line. Q has $z = -1$ and is close.
+- Is z **the** distance? Let's check.
+:::
+:::
+
+## One line, written twice
+
+$$
+x_1 + 2 x_2 - 4 = 0
+\qquad\qquad
+2 x_1 + 4 x_2 - 8 = 0
+$$
+
+- If we multiply **all three** numbers $w_1, w_2, b$ by 2, the same points still satisfy the equation. It is **the same line**.
+
+| point | z with $w = (1, 2),\ b = -4$ | z with $w = (2, 4),\ b = -8$ |
+|---|---|---|
+| P (4, 2) | 4 | 8 |
+| Q (1, 1) | −1 | −2 |
+
+- The points did not move, but z doubled. So **z is not the distance**.
+
+## What the weights say
+
+![](media/ni_w_arrow.png){.nostretch height=340}
+
+- When we draw $w$ as an arrow, it is **perpendicular** to the line. So $w$ sets the line's direction (slope).
+- $(1, 2)$ and $(2, 4)$ point the same way, so they give the same slope. Then $b$ moves the line.
+
+## Distance from the line
+
+$$
+\text{distance} = \frac{z}{\lVert w \rVert}
+\qquad
+\lVert w \rVert = \sqrt{w_1^2 + w_2^2}
+$$
+
+| point | $w = (1, 2)$: $\lVert w \rVert = 2.24$ | $w = (2, 4)$: $\lVert w \rVert = 4.47$ |
+|---|---|---|
+| P | 4 / 2.24 = **1.79** | 8 / 4.47 = **1.79** |
+| Q | −1 / 2.24 = **−0.45** | −2 / 4.47 = **−0.45** |
+
+- Now both ways give the same answer. The sign still tells the side.
+
+## Writing the multiplication as a dot product
+
+$$
+z =
+\begin{bmatrix} x_1 & x_2 \end{bmatrix}
+\begin{bmatrix} w_1 \\ w_2 \end{bmatrix}
++ b
+\qquad
+\text{P:}\;
+\begin{bmatrix} 4 & 2 \end{bmatrix}
+\begin{bmatrix} 1 \\ 2 \end{bmatrix}
+- 4 = 4
+$$
+
+- We multiply a **row** of features by a **column** of weights. The result is a single number (a scalar).
+
+[*Side note: convolution does the same thing in each step. It multiplies matching numbers and adds them.*]{.small}
+
+```python
+z = x @ w + b      # x: shape (2,), w: shape (2,)
+```
+
+## From z to a number between 0 and 1
+
+- $z$ can be any number: $-1000$, $0.3$, $57$.
+- We want a **probability**: how sure are we that the class is 1?
+- Far on the positive side → close to 1. Far on the negative side → close to 0. On the line → 0.5.
+
+## Sigmoid function
+
+$$
+\sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+![](media/ni_sigmoid.png){.nostretch height=330}
+
+- Always between 0 and 1. $\sigma(0) = 0.5$. Also called the **logistic** function.
+
+## A perceptron
+
+A perceptron combines a **dot product** (plus the bias $b$) with the **sigmoid function**.
+
+![](media/ni_perceptron.png){.nostretch height=240}
+
+$$
+\hat{y} = \sigma(w_1 x_1 + w_2 x_2 + b)
+$$
+
+- $\hat{y}$ ("y hat") is the **predicted** probability of class 1.
+- If $\hat{y} > 0.5$, we predict class 1, and otherwise class 0.
+
+## A perceptron on our three points
+
+| point | z | $\hat{y} = \sigma(z)$ | predicted class |
+|---|---|---|---|
+| P (4, 2) | 4 | 0.98 | 1, very sure |
+| Q (1, 1) | −1 | 0.27 | 0, quite sure |
+| R (2, 1) | 0 | 0.50 | cannot tell |
+
+## Same line, more sure
+
+| point | $w = (1, 2),\ b = -4$ | $w = (2, 4),\ b = -8$ |
+|---|---|---|
+| P: $\sigma(z)$ | $\sigma(4) = 0.982$ | $\sigma(8) = 0.9997$ |
+| Q: $\sigma(z)$ | $\sigma(-1) = 0.27$ | $\sigma(-2) = 0.12$ |
+
+- The sigmoid gets $z$, not the distance.
+- So the size of $w$ says **how sure** we are at a given distance. Learning chooses it too.
+
+## How wrong are we? The loss
+
+- For every sample we have the true label $y$ (0 or 1), and our prediction $\hat{y}$.
+- The **loss** is one number. It is small when the prediction is good and large when it is bad.
+- If $y = 1$, we want $\hat{y}$ near 1, and the loss is $-\log \hat{y}$.
+- If $y = 0$, we want $\hat{y}$ near 0, and the loss is $-\log (1 - \hat{y})$.
+
+## Two loss curves
+
+![](media/ni_logloss.png){.nostretch height=330}
+
+- When we are sure and right, the loss is near 0. When we are sure and **wrong**, the loss is very large.
+
+## One formula for both cases
+
+$$
+L = - y \log \hat{y} \; - \; (1 - y) \log (1 - \hat{y})
+$$
+
+- When $y = 1$, the second part is multiplied by 0.
+- When $y = 0$, the first part is multiplied by 0.
+- No `if` is needed. This formula is called **binary cross-entropy**.
+
+## Loss examples
+
+| point | true y | $\hat{y}$ | loss | |
+|---|---|---|---|---|
+| P | 1 | 0.98 | −log 0.98 = **0.02** | right and sure |
+| Q | 0 | 0.27 | −log 0.73 = **0.31** | right, less sure |
+| R | 1 | 0.50 | −log 0.50 = **0.69** | a coin toss |
+| P, if its label were 0 | 0 | 0.98 | −log 0.02 = **4.02** | sure and wrong |
+
+- ($\log$ is the natural logarithm, as `np.log`.)
+
+# How does it learn?
+
+## One sample is not enough
+
+- It is easy to move a line so that **one** point is right.
+- But the same line may be wrong for hundreds of others.
+- A good line is good for **all** the samples together.
+
+## Loss of a line (the mean)
+
+$$
+L = \frac{L_1 + L_2 + \dots + L_N}{N}
+$$
+
+- Compute the loss of each sample, and take the average.
+- Our three points: $(0.02 + 0.31 + 0.69) / 3 = 0.34$.
+- **One line → one number.** Now we can compare lines.
+
+## Two lines, two losses
+
+![](media/ni_two_lines.png){.nostretch height=345}
+
+- Each thin or thick segment is the distance of a point from the line. The circled points are on the wrong side.
+- Both lines have 6 wrong points, but line A has the smaller mean loss. Its wrong points are closer to the line.
+
+## Learning loop
+
+1. **Guess** a line by choosing any $w_1, w_2, b$.
+2. Compute $\hat{y}$ for **all** the samples.
+3. Compute the loss of each sample, and take the **mean**.
+4. Change $w_1, w_2, b$ a little, so that the mean loss gets **smaller**.
+5. Go back to step 2, until the loss stops getting smaller.
+
+## But which way should we move?
+
+- We could try random changes, and keep the good ones. Very slow.
+- With 100,000 weights this is hopeless.
+- A better way is to find out, for each weight, whether **increasing** it makes the loss go up or down, and how fast.
+
+## A curve for one weight
+
+![](media/ni_gd1d.png){.nostretch height=330}
+
+- Suppose there is only one weight. The loss is a curve. We want its lowest point.
+- We cannot see the whole curve. We only know the **slope** where we stand. Step downhill.
+
+## A surface for two weights
+
+- With two weights, the loss is a **surface**, like a landscape with hills and valleys.
+- Learning = walking down to the bottom of a valley, in the fog.
+- To practice, we use a surface that we can draw.
+
+$$
+z = \sin x + \sin y
+$$
+
+## Surface z = sin x + sin y
+
+![](media/ni_surface.png){.nostretch height=400}
+
+- Many hills and many valleys. Two ways to draw the same thing.
+
+## Gradient
+
+![](media/ni_arrows.png){.nostretch height=350}
+
+- The **gradient** is a vector with one number per variable. It points **uphill**, and its length is the steepness.
+- The arrows show **minus** the gradient, which is the way down.
+
+## Gradient descent
+
+$$
+\mathbf{w} \leftarrow \mathbf{w} - \eta \, \mathbf{g}
+$$
+
+- $\mathbf{g}$ is the gradient. $\eta$ ("eta") is the **learning rate**, which sets the size of the step.
+- Steep slope → large step. Near the bottom the slope is flat → small steps.
+- We do not compute gradients by hand. The library does it.
+
+## Learning rate with one weight
+
+![](media/ni_rates1d.png){.nostretch height=330}
+
+- A rate that is too small is very slow. With a rate that is too large, we jump over the valley and may move away from it.
+
+## Learning rate with two variables
+
+![](media/ni_rates.png){.nostretch height=380}
+
+- All three runs start at the red point and take 30 steps, with different learning rates. The star shows where each one ended.
+
+## Choosing a starting point
+
+![](media/ni_starts.png){.nostretch height=380}
+
+- With the same learning rate, three starting points lead to **different valleys**.
+- Gradient descent finds a low point nearby, not necessarily the lowest one.
+
+## Try it: gradient descent
+
+```{=html}
+<div style="display:flex; gap:24px; justify-content:center; align-items:flex-start">
+  <canvas id="gd-canvas" width="440" height="440" style="cursor:crosshair"></canvas>
+  <div style="font-size:0.7em; width:340px; text-align:left">
+    <p>Click on the map to choose a starting point.<br>Dark = low.</p>
+    <p>Learning rate:
+      <select id="gd-rate" style="font-size:1em">
+        <option>0.05</option><option>0.3</option><option selected>1</option><option>2</option><option>3.5</option>
+      </select></p>
+    <p><button id="gd-step" style="font-size:1em">One step</button>
+       <button id="gd-run" style="font-size:1em">Run 30 steps</button></p>
+    <p id="gd-out" style="font-family:monospace"></p>
+  </div>
+</div>
+<script>
+(function () {
+  const c = document.getElementById("gd-canvas"), g = c.getContext("2d"), N = 440, R = 6;
+  const back = g.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i / N * 2 * R - R, y = R - j / N * 2 * R;
+    const t = (Math.sin(x) + Math.sin(y) + 2) / 4, k = 4 * (j * N + i);
+    back.data.set([40 + 210 * t * t, 10 + 220 * t, 90 + 80 * Math.sin(Math.PI * t) - 50 * t, 255], k);
+  }
+  let path = [[0.5, 1]], timer = null;
+  const px = p => [(p[0] + R) / (2 * R) * N, (R - p[1]) / (2 * R) * N];
+  function draw() {
+    g.putImageData(back, 0, 0);
+    g.strokeStyle = "white"; g.lineWidth = 2; g.beginPath();
+    path.forEach((p, i) => i ? g.lineTo(...px(p)) : g.moveTo(...px(p)));
+    g.stroke();
+    path.forEach((p, i) => {
+      g.fillStyle = i === 0 ? "red" : i === path.length - 1 ? "orange" : "white";
+      g.beginPath(); g.arc(...px(p), i === 0 || i === path.length - 1 ? 6 : 3, 0, 7); g.fill();
+    });
+    const [x, y] = path[path.length - 1];
+    document.getElementById("gd-out").innerHTML = "step " + (path.length - 1) + "<br>x = " + x.toFixed(2) +
+      "<br>y = " + y.toFixed(2) + "<br>z = " + (Math.sin(x) + Math.sin(y)).toFixed(3);
+  }
+  function step() {
+    const [x, y] = path[path.length - 1], r = +document.getElementById("gd-rate").value;
+    path.push([x - r * Math.cos(x), y - r * Math.cos(y)]);
+    draw();
+  }
+  c.addEventListener("click", e => {
+    clearInterval(timer);
+    const b = c.getBoundingClientRect();
+    path = [[(e.clientX - b.left) / b.width * 2 * R - R, R - (e.clientY - b.top) / b.height * 2 * R]];
+    draw();
+  });
+  document.getElementById("gd-step").onclick = () => { clearInterval(timer); step(); };
+  document.getElementById("gd-run").onclick = () => {
+    clearInterval(timer);
+    let n = 0;
+    timer = setInterval(() => { step(); if (++n >= 30) clearInterval(timer); }, 200);
+  };
+  draw();
+})();
+</script>
+```
+
+## Learning loop in code
+
+```python
+w = np.array([-1.0, 1.0])            # a first guess
+b = 1.0
+
+for step in range(1000):
+    total = 0
+    for x, y in zip(X, Y):           # all the samples
+        y_hat = sigmoid(x @ w + b)
+        total += -y * np.log(y_hat) - (1 - y) * np.log(1 - y_hat)
+    loss = total / len(X)            # the mean
+
+    dw, db = compute_gradients(X, Y, w, b)    # which way to move?
+    w -= LEARNING_RATE * dw                   # move a little
+    b -= LEARNING_RATE * db
+```
+
+## Back to our data: the line moves
+
+![](media/ni_epochs.png){.nostretch height=420}
+
+- Start from a bad guess. Every step moves the line a little. Learning rate 0.5, all 569 tumors in every step.
+
+## Watching the loss go down
+
+![](media/ni_loss_curve.png){.nostretch height=250}
+
+- The loss goes down fast at first, then slower, and then it almost stops changing. At that point we are done.
+- We get $w = (1.23, 1.10)$ and $b = -0.74$, which is correct on 77% of the tumors.
+- It is not 100% because the two colors overlap. With all 30 features it is much better.
+
+## Using only some samples in each step
+
+- With 60,000 images, or millions, one step over **all** of them is slow.
+- Instead, each step can take a small random group of samples, called a **batch** (for example 64 samples).
+- The mean loss of the batch is a good estimate of the mean loss of all.
+- One pass over all the samples is called an **epoch**.
+
+## Batches are noisier, but work
+
+![](media/ni_batches.png){.nostretch height=330}
+
+- Each step is much cheaper (16 samples instead of 569), and the loss goes down almost the same way.
+- This method is called **stochastic** gradient descent (stochastic means random).
+
+# Many samples: a matrix
+
+## Back to the heart disease data
+
+![](media/ni_table_cleveland.png){.nostretch width=92%}
+
+- A **sample** is one patient, which is one row. A **feature** is one thing we measured, which is one column. [Click the table to zoom.]{.small}
+
+## Patients as a matrix
+
+::: {style="font-size: 0.75em"}
+$$
+X =
+\begin{bmatrix}
+58 & 0 & 2 & 142 & 228 & 0 & 2 & 135 & 0 & 3.1 & 2 & 0 & 3 \\
+53 & 1 & 1 & 130 & 228 & 1 & 2 & 124 & 1 & 0.4 & 2 & 2 & 3 \\
+60 & 1 & 3 & 142 & 230 & 0 & 0 & 140 & 1 & 0.1 & 3 & 0 & 7 \\
+\vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots
+\end{bmatrix}
+\qquad
+\mathbf{y} =
+\begin{bmatrix} 0 \\ 1 \\ 1 \\ \vdots \end{bmatrix}
+$$
+:::
+
+- The first row of $X$ is the first patient, 58 years old. The first column is the age of all the patients.
+- The class is **not** a column of $X$. It goes into $\mathbf{y}$, where 1 means heart disease.
+- With 303 patients and 13 features, $X$ is $303 \times 13$, $\mathbf{y}$ has 303 numbers and $\mathbf{w}$ has 13 weights.
+
+## Each sample is a row
+
+$$
+X =
+\begin{bmatrix}
+4 & 2 \\
+1 & 1 \\
+2 & 1
+\end{bmatrix}
+\quad
+\begin{matrix}
+\leftarrow \text{P} \\
+\leftarrow \text{Q} \\
+\leftarrow \text{R}
+\end{matrix}
+$$
+
+- $X$ has a row for every sample and a column for every feature, so its shape is $N \times n$.
+- To compute by hand, we go back to our three points, with 3 samples and 2 features.
+
+## One multiplication, all the z's
+
+$$
+\mathbf{z} = X \mathbf{w} + b =
+\begin{bmatrix}
+4 & 2 \\
+1 & 1 \\
+2 & 1
+\end{bmatrix}
+\begin{bmatrix} 1 \\ 2 \end{bmatrix}
+- 4 =
+\begin{bmatrix}
+4 \cdot 1 + 2 \cdot 2 - 4 \\
+1 \cdot 1 + 1 \cdot 2 - 4 \\
+2 \cdot 1 + 1 \cdot 2 - 4
+\end{bmatrix}
+=
+\begin{bmatrix} 4 \\ -1 \\ 0 \end{bmatrix}
+$$
+
+- The shapes are $(3 \times 2) \cdot (2 \times 1) = 3 \times 1$, which gives one $z$ per sample.
+
+## Then sigmoid and loss, element by element
+
+$$
+\mathbf{z} = \begin{bmatrix} 4 \\ -1 \\ 0 \end{bmatrix}
+\quad
+\hat{\mathbf{y}} = \sigma(\mathbf{z}) = \begin{bmatrix} 0.98 \\ 0.27 \\ 0.50 \end{bmatrix}
+\quad
+\mathbf{y} = \begin{bmatrix} 1 \\ 0 \\ 1 \end{bmatrix}
+\quad
+\text{losses} = \begin{bmatrix} 0.02 \\ 0.31 \\ 0.69 \end{bmatrix}
+$$
+
+$$
+L = \frac{1}{N} \sum_{i=1}^{N} L_i = \frac{0.02 + 0.31 + 0.69}{3} = 0.34
+$$
+
+This mean loss is the same number as before.
+
+## NumPy without a loop
+
+```python
+y_hat = sigmoid(X @ w + b)                       # shape (N,)
+losses = -Y * np.log(y_hat) - (1 - Y) * np.log(1 - y_hat)
+loss = losses.mean()
+```
+
+- It replaces the inner `for` of the learning loop.
+- The **learning is the same**, with the same loss, gradient and steps.
+- The difference is speed, because NumPy (and a GPU) do the multiplications together.
+
+# Multiple categories
+
+::: {style="font-size: 3.5em; text-align: center;"}
+🐶 🐱 🐭 🐟
+:::
+
+## Until now, yes or no
+
+```{=html}
+<table class="data-table">
+<thead><tr class="groups"><th colspan="13">X (the features)</th><th class="y">y</th></tr><tr><th>age</th><th>sex</th><th>chest pain type</th><th>resting blood pressure</th><th>chole&shy;sterol</th><th>high blood sugar</th><th>resting ECG</th><th>maximum heart rate</th><th>exercise angina</th><th>ST depres&shy;sion</th><th>ST slope</th><th>vessels colored</th><th>thal</th><th class="y">heart disease?</th></tr></thead>
+<tbody>
+<tr><td>58</td><td>0</td><td>2</td><td>142</td><td>228</td><td>0</td><td>2</td><td>135</td><td>0</td><td>3.1</td><td>2</td><td>0</td><td>3</td><td class="y no">0 (no)</td></tr>
+<tr><td>53</td><td>1</td><td>1</td><td>130</td><td>228</td><td>1</td><td>2</td><td>124</td><td>1</td><td>0.4</td><td>2</td><td>2</td><td>3</td><td class="y yes">1 (yes)</td></tr>
+<tr><td>60</td><td>1</td><td>3</td><td>142</td><td>230</td><td>0</td><td>0</td><td>140</td><td>1</td><td>0.1</td><td>3</td><td>0</td><td>7</td><td class="y yes">1 (yes)</td></tr>
+<tr><td>68</td><td>0</td><td>2</td><td>134</td><td>354</td><td>0</td><td>2</td><td>124</td><td>0</td><td>1</td><td>2</td><td>0</td><td>3</td><td class="y no">0 (no)</td></tr>
+<tr><td>52</td><td>1</td><td>3</td><td>108</td><td>266</td><td>0</td><td>2</td><td>144</td><td>0</td><td>1</td><td>2</td><td>0</td><td>6</td><td class="y no">0 (no)</td></tr>
+<tr><td>52</td><td>0</td><td>1</td><td>138</td><td>268</td><td>0</td><td>0</td><td>142</td><td>0</td><td>1.1</td><td>2</td><td>0</td><td>7</td><td class="y no">0 (no)</td></tr>
+<tr><td>68</td><td>0</td><td>3</td><td>142</td><td>300</td><td>0</td><td>2</td><td>167</td><td>0</td><td>0.3</td><td>1</td><td>0</td><td>7</td><td class="y yes">1 (yes)</td></tr>
+<tr><td>61</td><td>1</td><td>3</td><td>141</td><td>259</td><td>0</td><td>0</td><td>179</td><td>0</td><td>0</td><td>2</td><td>1</td><td>7</td><td class="y no">0 (no)</td></tr>
+<tr><td>50</td><td>0</td><td>1</td><td>150</td><td>233</td><td>0</td><td>2</td><td>181</td><td>0</td><td>3.5</td><td>2</td><td>0</td><td>7</td><td class="y no">0 (no)</td></tr>
+<tr><td>59</td><td>0</td><td>2</td><td>146</td><td>236</td><td>0</td><td>2</td><td>136</td><td>1</td><td>0.3</td><td>2</td><td>1</td><td>3</td><td class="y yes">1 (yes)</td></tr>
+<tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td class="y">...</td></tr>
+</tbody>
+</table>
+```
+
+- Until now, every question had two possible answers, **yes or no**.
+- So the label $y$ was a single number, 0 or 1.
+
+## Identifying a category
+
+- Many questions have more than two possible answers.
+- Is this animal a 🐶 dog, a 🐱 cat, a 🐭 mouse or a 🐟 fish?
+- Each possible answer is a **category**.
+- Note: the words **class** and **label** are also used for categories.
+
+## Example 1: three kinds of iris
+
+```{=html}
+<div class="photo-row">
+<figure><img src="media/ni_iris_setosa.jpg" alt="Iris setosa"><figcaption>setosa</figcaption></figure>
+<figure><img src="media/ni_iris_versicolor.jpg" alt="Iris versicolor"><figcaption>versicolor</figcaption></figure>
+<figure><img src="media/ni_iris_virginica.jpg" alt="Iris virginica"><figcaption>virginica</figcaption></figure>
+</div>
+```
+
+- The **iris** (in Hebrew, אִירוּס) is a flower with many species.
+- The botanist Edgar Anderson measured 150 such flowers, 50 of each kind.
+- He measured the length and width of the **petals** (עלי כותרת) and of the **sepals** (עלי גביע).
+- These measurements are often enough to tell which kind a flower is.
+
+[Cropped, from Wikimedia Commons: setosa by Radomil (CC BY-SA 3.0), versicolor by D. Langlois (CC BY-SA 3.0), virginica by F. Mayfield (CC BY-SA 2.0).]{.small}
+
+## Example 1: measuring iris flowers
+
+```{=html}
+<table class="data-table">
+<thead><tr class="groups"><th colspan="4">X (the features)</th><th class="y">y</th></tr><tr><th>sepal length</th><th>sepal width</th><th>petal length</th><th>petal width</th><th class="y">category</th></tr></thead>
+<tbody>
+<tr><td>5.1</td><td>3.5</td><td>1.4</td><td>0.2</td><td class="y">setosa</td></tr>
+<tr><td>4.9</td><td>3.0</td><td>1.4</td><td>0.2</td><td class="y">setosa</td></tr>
+<tr><td>4.7</td><td>3.2</td><td>1.3</td><td>0.2</td><td class="y">setosa</td></tr>
+<tr><td>7.0</td><td>3.2</td><td>4.7</td><td>1.4</td><td class="y">versicolor</td></tr>
+<tr><td>6.4</td><td>3.2</td><td>4.5</td><td>1.5</td><td class="y">versicolor</td></tr>
+<tr><td>6.9</td><td>3.1</td><td>4.9</td><td>1.5</td><td class="y">versicolor</td></tr>
+<tr><td>6.3</td><td>3.3</td><td>6.0</td><td>2.5</td><td class="y">virginica</td></tr>
+<tr><td>5.8</td><td>2.7</td><td>5.1</td><td>1.9</td><td class="y">virginica</td></tr>
+<tr><td>7.1</td><td>3.0</td><td>5.9</td><td>2.1</td><td class="y">virginica</td></tr>
+<tr><td>...</td><td>...</td><td>...</td><td>...</td><td class="y">...</td></tr>
+</tbody>
+</table>
+```
+
+- These are iris flowers, measured in centimeters. The features $X$ are 4 numbers per flower.
+- The column $y$ now holds one of **3 categories**.
+
+## Example 1: flowers as points
+
+![](media/ni_iris.png){.nostretch height=420}
+
+- This plot shows 2 of the 4 features. Each color is one category.
+- One line can separate only two sides, so it cannot give three answers.
+
+## Example 2: recognizing digits
+
+![](media/nn_digits.png){.nostretch height=280}
+
+- Our goal is to look at an image of a handwritten digit and say which digit it is.
+- There are **10 categories**, the digits 0 to 9.
+- This data set is called MNIST. It has 70,000 images, each with its correct digit.
+
+## Example 2: an image is a list of numbers
+
+::: {.r-stack}
+![](media/ni_pixels_1.png){.nostretch width=100%}
+
+![](media/ni_pixels_2.png){.nostretch .fragment width=100%}
+:::
+
+- Each image has 28 × 28 gray pixels, and every pixel is one number.
+
+## Example 2: one image is one row of X
+
+$$
+\text{image } (28 \times 28)
+\;\rightarrow\;
+\mathbf{x} = \begin{bmatrix} x_1 & x_2 & x_3 & \dots & x_{784} \end{bmatrix}
+$$
+
+- We write the rows of the image one after the other, in one long row.
+- $28 \times 28 = 784$, so each image has **784 features**.
+
+## Example 2: the digits table
+
+```{=html}
+<table class="data-table">
+<thead><tr class="groups"><td></td><th colspan="17">X (the features)</th><th class="y">y</th></tr><tr><th>image</th><th>pixel 1</th><th>pixel 2</th><th>pixel 3</th><th>...</th><th>pixel 156</th><th>pixel 157</th><th>pixel 158</th><th>pixel 159</th><th>pixel 160</th><th>...</th><th>pixel 408</th><th>pixel 409</th><th>pixel 410</th><th>pixel 411</th><th>...</th><th>pixel 783</th><th>pixel 784</th><th class="y">category</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0</td><td>0</td><td>0</td><td>...</td><td>18</td><td>126</td><td>136</td><td>175</td><td>26</td><td>...</td><td>253</td><td>253</td><td>119</td><td>25</td><td>...</td><td>0</td><td>0</td><td class="y">5</td></tr>
+<tr><td>2</td><td>0</td><td>0</td><td>0</td><td>...</td><td>238</td><td>252</td><td>252</td><td>252</td><td>237</td><td>...</td><td>0</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td class="y">0</td></tr>
+<tr><td>3</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>...</td><td>243</td><td>234</td><td>179</td><td>241</td><td>...</td><td>0</td><td>0</td><td class="y">4</td></tr>
+<tr><td>4</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td>0</td><td>124</td><td>253</td><td>...</td><td>193</td><td>23</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td class="y">1</td></tr>
+<tr><td>5</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>...</td><td>252</td><td>251</td><td>77</td><td>0</td><td>...</td><td>0</td><td>0</td><td class="y">9</td></tr>
+<tr><td>6</td><td>0</td><td>0</td><td>0</td><td>...</td><td>13</td><td>25</td><td>100</td><td>122</td><td>7</td><td>...</td><td>255</td><td>253</td><td>253</td><td>228</td><td>...</td><td>0</td><td>0</td><td class="y">2</td></tr>
+<tr><td>7</td><td>0</td><td>0</td><td>0</td><td>...</td><td>71</td><td>0</td><td>0</td><td>0</td><td>0</td><td>...</td><td>252</td><td>108</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td class="y">1</td></tr>
+<tr><td>8</td><td>0</td><td>0</td><td>0</td><td>...</td><td>253</td><td>253</td><td>253</td><td>253</td><td>253</td><td>...</td><td>252</td><td>252</td><td>252</td><td>177</td><td>...</td><td>0</td><td>0</td><td class="y">3</td></tr>
+<tr><td>9</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>...</td><td>162</td><td>0</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td class="y">1</td></tr>
+<tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td class="y">...</td></tr>
+</tbody>
+</table>
+```
+
+- It has the same structure as the heart disease table, with a row per sample and a column per feature.
+- The pixels at the corners are usually black (0). The digit is in the middle pixels.
+
+## One-hot vectors
+
+To train, we convert every category into a vector that has one place for every category. It is **0 everywhere, except for a single 1**.
+
+| category | dog | cat | mouse | fish |
+|---|---|---|---|---|
+| 🐶 dog | **1** | 0 | 0 | 0 |
+| 🐱 cat | 0 | **1** | 0 | 0 |
+| 🐭 mouse | 0 | 0 | **1** | 0 |
+| 🐟 fish | 0 | 0 | 0 | **1** |
+
+- This is called a **one-hot** vector, because exactly one place is "on".
+
+## Turning y into a matrix
+
+$$
+\mathbf{y} =
+\begin{bmatrix}
+\text{cat} \\ \text{dog} \\ \text{fish} \\ \text{cat}
+\end{bmatrix}
+\quad\rightarrow\quad
+Y =
+\begin{bmatrix}
+0 & 1 & 0 & 0 \\
+1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 \\
+0 & 1 & 0 & 0
+\end{bmatrix}
+$$
+
+- The order of the columns is dog, cat, mouse, fish.
+- $Y$ has a row for every sample and a column for every category.
+
+## Example 1: one-hot vectors for the irises
+
+```{=html}
+<table class="data-table">
+<thead><tr class="groups"><th colspan="4">X (the features)</th><th class="y" colspan="3">Y (one-hot)</th></tr><tr><th>sepal length</th><th>sepal width</th><th>petal length</th><th>petal width</th><th class="y">setosa</th><th class="y">versicolor</th><th class="y">virginica</th></tr></thead>
+<tbody>
+<tr><td>5.1</td><td>3.5</td><td>1.4</td><td>0.2</td><td class="y">1</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>4.9</td><td>3.0</td><td>1.4</td><td>0.2</td><td class="y">1</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>4.7</td><td>3.2</td><td>1.3</td><td>0.2</td><td class="y">1</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>7.0</td><td>3.2</td><td>4.7</td><td>1.4</td><td class="y">0</td><td class="y">1</td><td class="y">0</td></tr>
+<tr><td>6.4</td><td>3.2</td><td>4.5</td><td>1.5</td><td class="y">0</td><td class="y">1</td><td class="y">0</td></tr>
+<tr><td>6.9</td><td>3.1</td><td>4.9</td><td>1.5</td><td class="y">0</td><td class="y">1</td><td class="y">0</td></tr>
+<tr><td>6.3</td><td>3.3</td><td>6.0</td><td>2.5</td><td class="y">0</td><td class="y">0</td><td class="y">1</td></tr>
+<tr><td>5.8</td><td>2.7</td><td>5.1</td><td>1.9</td><td class="y">0</td><td class="y">0</td><td class="y">1</td></tr>
+<tr><td>7.1</td><td>3.0</td><td>5.9</td><td>2.1</td><td class="y">0</td><td class="y">0</td><td class="y">1</td></tr>
+<tr><td>...</td><td>...</td><td>...</td><td>...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td></tr>
+</tbody>
+</table>
+```
+
+- The features did not change. The single column $y$ became **3 columns**, one for each category.
+- Every row has exactly one 1.
+
+## Example 2: one-hot vectors for the digits
+
+```{=html}
+<table class="data-table">
+<thead><tr class="groups"><td></td><th colspan="9">X (the features)</th><th class="y" colspan="10">Y (one-hot)</th></tr><tr><th>image</th><th>pixel 1</th><th>...</th><th>pixel 157</th><th>pixel 158</th><th>...</th><th>pixel 409</th><th>pixel 410</th><th>...</th><th>pixel 784</th><th class="y">0</th><th class="y">1</th><th class="y">2</th><th class="y">3</th><th class="y">4</th><th class="y">5</th><th class="y">6</th><th class="y">7</th><th class="y">8</th><th class="y">9</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0</td><td>...</td><td>126</td><td>136</td><td>...</td><td>253</td><td>119</td><td>...</td><td>0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>2</td><td>0</td><td>...</td><td>252</td><td>252</td><td>...</td><td>0</td><td>0</td><td>...</td><td>0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>3</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>234</td><td>179</td><td>...</td><td>0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>4</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>23</td><td>0</td><td>...</td><td>0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>5</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>251</td><td>77</td><td>...</td><td>0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">1</td></tr>
+<tr><td>6</td><td>0</td><td>...</td><td>25</td><td>100</td><td>...</td><td>253</td><td>253</td><td>...</td><td>0</td><td class="y">0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>7</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>108</td><td>0</td><td>...</td><td>0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>8</td><td>0</td><td>...</td><td>253</td><td>253</td><td>...</td><td>252</td><td>252</td><td>...</td><td>0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>9</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>0</td><td>0</td><td>...</td><td>0</td><td class="y">0</td><td class="y">1</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td><td class="y">0</td></tr>
+<tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td><td class="y">...</td></tr>
+</tbody>
+</table>
+```
+
+- The single column $y$ became **10 columns**, one for each digit from 0 to 9.
+- Every row has exactly one 1.
+
+## Learning a matrix
+
+![](media/ni_matrix_symbols.png){.nostretch width=82%}
+
+- The input $\mathbf{x}$ is **one sample**, here one flower with 4 features.
+- The matrix $W$ has a **row for every feature** and a **column for every category**. There is also a bias $\mathbf{b}$.
+- The result $\mathbf{z}$ has one number for every category.
+- **Learning** means finding the numbers in $W$ and $\mathbf{b}$.
+
+## Example 2: learning a matrix for the digits
+
+![](media/ni_matrix_digits.png){.nostretch width=100%}
+
+- The input $\mathbf{x}$ is one image, written as a row of **784 pixels**.
+- $W$ has a **row for every pixel** and a **column for every digit**.
+- The result $\mathbf{z}$ has **10 numbers**, one for every digit.
+
+## Choosing the category
+
+![](media/ni_matrix_numbers.png){.nostretch width=82%}
+
+- Each $z$ comes from one column of $W$, for example for versicolor:
+
+$$
+z_2 = 6.4 \cdot 0.5 + 3.2 \cdot (-0.3) + 4.5 \cdot (-0.2) + 1.5 \cdot (-0.9) + 2 = 1.99
+$$
+
+- The **largest $z$** gives the answer, here **versicolor**.
+
+## Applying softmax
+
+![](media/ni_matrix_softmax.png){.nostretch width=82%}
+
+- In practice, we apply one more function to $\mathbf{z}$, called **softmax**.
+- The results are **between 0 and 1**, and **their sum is 1**.
+- The largest $z$ becomes the largest result.
+
+## Computing softmax
+
+$$
+\text{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_m}}
+$$
+
+![](media/ni_softmax_steps.png){.nostretch width=100%}
+
+$$
+\text{versicolor:} \quad \frac{e^{1.99}}{e^{-2.26} + e^{1.99} + e^{0.27}} = \frac{7.32}{8.73} = 0.84
+$$
+
+## Softmax gives probabilities
+
+$$
+\text{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_m}}
+$$
+
+![](media/ni_softmax_steps.png){.nostretch width=100%}
+
+- $e$ to any power is **positive**, so all the results are positive.
+- We divide by the sum, so the results **add up to 1**.
+- So we can read the results as **probabilities**. Here, versicolor gets 84%.
+
+## Loss with multiple categories
+
+![](media/ni_loss_onehot.png){.nostretch width=72%}
+
+- We look only at the result of the **correct category**, where $\mathbf{y}$ is 1.
+- The **loss** is minus the log of this number.
+- If the flower were a virginica, the loss would be larger, $-\log(0.15) = 1.90$.
+
+## Why minus log?
+
+![](media/ni_minus_log.png){.nostretch width=100%}
+
+- Between 0 and 1, the log is negative. The minus makes the loss **positive**.
+- If the result is 1, the loss is **0**. There is nothing to improve.
+- As the result gets close to 0, the loss becomes **very large**.
+
+## From one sample to its loss
+
+::: {.r-stack}
+![](media/ni_matrix_process_1.png){.nostretch width=100%}
+
+![](media/ni_matrix_process_2.png){.nostretch .fragment fragment-index=1 width=100%}
+:::
+
+- We do this for every sample, and compute the **mean loss**.
+
+::: {.fragment fragment-index=1}
+- **Learning** changes $W$ and $\mathbf{b}$ to make the mean loss smaller.
+:::
+
+## Many samples at once
+
+::: {.r-stack}
+![](media/ni_batch_1.png){.nostretch width=100%}
+
+![](media/ni_batch_2.png){.nostretch .fragment fragment-index=1 width=100%}
+:::
+
+- We put three flowers one under the other, so $X$ has **a row for every sample**.
+- $W$ and $\mathbf{b}$ are the same as before. $Z$ also has a row for every sample.
+
+::: {.fragment fragment-index=1}
+- Flower 2 is the one we already know. Its row in $X$ gives the same $\mathbf{z}$ as before.
+:::
+
+## Softmax on every row
+
+![](media/ni_batch_softmax.png){.nostretch width=100%}
+
+$$
+P_{ij} = \frac{e^{Z_{ij}}}{\text{sum of row } i \text{ of } e^{Z}}
+$$
+
+- Every flower has **its own sum**, so every row of $P$ adds up to 1.
+- The matrix is almost sure about flower 1, and much less sure about flower 3.
+
+## Mean loss of all the samples
+
+![](media/ni_batch_loss.png){.nostretch width=100%}
+
+$$
+L = \frac{0.01 + 0.17 + 0.45}{3} = 0.21
+$$
+
+- Flower 3 has the largest loss, because its result is the least sure.
+- The **mean loss** is the number that learning makes smaller.
+
+## Many samples in NumPy
+
+```python
+Z = X @ W + b                               # a row for every sample
+E = np.exp(Z)
+P = E / E.sum(axis=1, keepdims=True)        # softmax on every row
+
+losses = -np.log((P * Y).sum(axis=1))       # the number where Y is 1
+loss = losses.mean()
+```
+
+- There is **no loop** over the samples. Every line works on all the rows together.
+- `axis=1` gives one sum for every row, and `keepdims=True` keeps it as a column, so each row is divided by its own sum.
+- `P * Y` keeps only the number where $Y$ is 1, because all the others are multiplied by 0.
+
+## Comparing P with Y
+
+![](media/ni_grad_error.png){.nostretch width=88%}
+
+- To learn, we need to know **which way** to change $W$ and $\mathbf{b}$. We start from $P - Y$.
+- A number close to **0** means that the result is already good.
+- For flower 3, versicolor is **too high** (0.36) and virginica is **too low** (−0.36).
+
+## Gradient of W
+
+![](media/ni_grad_matrix.png){.nostretch width=76%}
+
+$$
+\text{gradient of } W = \frac{1}{N} \, X^T (P - Y)
+$$
+
+- The formula comes from the **derivative** of the loss. We do not prove it here.
+- $X^T$ is $X$ with its rows and columns swapped.
+
+## Gradient of b
+
+![](media/ni_grad_bias.png){.nostretch width=76%}
+
+$$
+\text{gradient of } \mathbf{b} = \frac{1}{N} \cdot \text{sum of the rows of } (P - Y)
+$$
+
+- For versicolor, (0.01 − 0.16 + 0.36) / 3 = **0.07**.
+- $X$ does not appear here, because $\mathbf{b}$ is not multiplied by $X$.
+
+## One step of gradient descent
+
+![](media/ni_grad_step.png){.nostretch width=88%}
+
+$$
+W \leftarrow W - \eta \cdot \text{gradient of } W
+\qquad
+\mathbf{b} \leftarrow \mathbf{b} - \eta \cdot \text{gradient of } \mathbf{b}
+$$
+
+- Here the learning rate is $\eta = 0.05$. The versicolor weights go down and the virginica weights go up.
+- After this one step, the mean loss goes down from **0.21 to 0.19**.
+
+## Learning loop in NumPy
+
+```python
+W = np.zeros((4, 3))
+b = np.zeros(3)
+for step in range(2000):
+    E = np.exp(X @ W + b)
+    P = E / E.sum(axis=1, keepdims=True)
+    W = W - 0.05 * X.T @ (P - Y) / len(X)
+    b = b - 0.05 * (P - Y).mean(axis=0)
+```
+
+| steps, on all 150 flowers | 0 | 10 | 100 | 2,000 |
+|---|---|---|---|---|
+| mean loss | 1.10 | 0.83 | 0.45 | 0.13 |
+| correct flowers | 50 | 100 | 139 | **148** |
+
+- We start with zeros. The same step, repeated many times, **learns** $W$ and $\mathbf{b}$.
+
+## Example 1: the result of learning
+
+![](media/ni_iris_regions.png){.nostretch height=420}
+
+- We ran the same loop on **two features** only, so that we can draw the result.
+- The background color shows the largest $z$. **145 of 150** are correct.
+
+## A layer
+
+![](media/ni_matrix_layer.png){.nostretch width=82%}
+
+- Multiplying by $W$ and adding $\mathbf{b}$ is called a **layer**.
+- Numbers go in ($\mathbf{x}$) and numbers come out ($\mathbf{z}$).
+- From now on we look at a layer as **one component**, and later we will connect several layers.
+
+## Fully connected layer
+
+![](media/ni_fully_connected.png){.nostretch width=76%}
+
+- Books and papers call it a **fully connected layer**, and draw it like this.
+- Every $x$ is connected to every $z$, and **every line is one number in $W$**.
+- The orange lines are column 2 of $W$. The bias is usually not drawn.
+
+## Parameters of a layer
+
+The numbers that are learned, $W$ and $\mathbf{b}$, are called **parameters**.
+
+| data | numbers in $W$ | numbers in $\mathbf{b}$ | parameters |
+|---|---|---|---|
+| iris flowers | 4 × 3 = 12 | 3 | **15** |
+| digits | 784 × 10 = 7,840 | 10 | **7,850** |
+
+- Every step of gradient descent changes **all** of them a little.
+
+## Example 2: weights learned for the digits
+
+![](media/nn_templates.png){.nostretch height=340}
+
+- Each column of $W$ has 784 weights, so we can draw it as a 28 × 28 image.
+- A bright pixel on **red** raises the $z$ of this digit, and on **blue** it lowers it.
+- This one layer is correct on **92%** of new images.
+
+# Deep learning
+
+## Sometimes no line is enough
+
+::: {.r-stack}
+![](media/ni_ring_1.png){.nostretch height=415}
+
+![](media/ni_ring_2.png){.nostretch .fragment fragment-index=1 height=415}
+
+![](media/ni_ring_3.png){.nostretch .fragment fragment-index=2 height=415}
+
+![](media/ni_ring_4.png){.nostretch .fragment fragment-index=3 height=415}
+:::
+
+- We want to separate the blue points from the red points.
+
+::: {.fragment fragment-index=1}
+- **No single line** is enough. Some red points stay on the blue side.
+:::
+
+## Idea: more than one layer
+
+![](media/ni_two_layer_flow.png){.nostretch height=350 fig-align="center"}
+
+- The output of the first layer is the **input of the second layer**.
+- The columns of $Z_1$ are not categories. Only the last layer gives categories.
+- We want two layers to separate **more complex shapes** than one layer can.
+
+## Two matrices are really one
+
+![](media/ni_collapse.png){.nostretch width=74% fig-align="center"}
+
+$$
+(\mathbf{x} W_1) W_2 = \mathbf{x} (W_1 W_2)
+$$
+
+- As in geometric transformations, two matrices **combine into one**.
+- So two layers like this do **nothing more** than one layer.
+
+## ReLU
+
+![](media/nn_relu.png){.nostretch height=270 fig-align="center"}
+
+$$
+\text{ReLU}(z) = \max(0, z)
+\qquad
+\text{ReLU}([-3.2, \; -1.94, \; 1.54]) = [0, \; 0, \; 1.54]
+$$
+
+- **ReLU** replaces every negative number with 0, and keeps the others.
+- No matrix can do this, so we put it **between** the two layers.
+
+## Two layers with ReLU between them
+
+![](media/ni_two_layer_flow_relu.png){.nostretch height=350 fig-align="center"}
+
+- With ReLU, the two matrices **do not** combine into one.
+- The first layer can have **as many columns as we want**, even more than the features.
+
+## Terminology: neurons and hidden layers
+
+![](media/ni_two_layer_flow_names.png){.nostretch height=350 fig-align="center"}
+
+- One column of $W$, with its bias, is called a **neuron**. It gives one column of $Z$.
+- All the layers except the last one are called **hidden layers**.
+- ReLU is often considered **part of the neuron**.
+
+## Several lines together
+
+::: {.r-stack}
+![](media/ni_three_lines_1.png){.nostretch width=88%}
+
+![](media/ni_three_lines_2.png){.nostretch .fragment fragment-index=1 width=88%}
+:::
+
+- Every column, with its bias, gives **one line**. Three columns give three lines.
+
+::: {.fragment fragment-index=1}
+- Together, the three lines **close an area** around the blue points.
+:::
+
+## How is this different from the irises?
+
+![](media/ni_iris_vs_lines.png){.nostretch width=74%}
+
+| | irises | ring |
+|---|---|---|
+| One column gives | a **category** | a **line** |
+| We compare its $z$ with | the other $z$'s, and take the largest | 0 |
+| The lines | stop where they meet | cross and continue |
+| The result is | the answer | the input of another layer |
+
+## On which side of every line?
+
+![](media/ni_relu_points.png){.nostretch width=100%}
+
+- $Z_1$ is **negative** on the inner side of a line, and positive on the outer side.
+- After ReLU, only the lines that a point is **outside** of give a number above 0.
+- The blue point is inside all three lines, so its row in $H$ is **all zeros**.
+
+## Second layer: blue or red
+
+![](media/ni_second_layer.png){.nostretch width=100%}
+
+- The second layer has **two columns**, blue and red. The largest wins.
+- All zeros give blue. One large number is enough to give red.
+- The two layers together give a **closed border** around the blue points.
+
+## More neurons, more lines
+
+![](media/ni_neurons.png){.nostretch width=100%}
+
+- Every neuron in the **hidden layer** gives one line. More neurons give more lines.
+- The border bends where it crosses the dashed lines.
+
+## The shape does not have to be convex
+
+![](media/ni_nonconvex.png){.nostretch height=390 fig-align="center"}
+
+- A network with 8 hidden neurons **learned** this border from the data.
+
+## Lines, planes and hyperplanes
+
+- With 2 features every hidden neuron is a **line**.
+- With 3 features it is a **plane**, and with more features it is a **hyperplane**.
+- A digit image has 784 features. The idea is the same, but we cannot draw it.
+
+# Layers and convolution
+
+## Two layers for digits
+
+784 → **128** → 10
+
+$$
+\mathbf{h} = \text{ReLU}(\mathbf{x} W_1 + \mathbf{b}_1) \qquad \mathbf{z} = \mathbf{h} W_2 + \mathbf{b}_2
+$$
+
+- A hidden layer of 128 neurons, then 10 neurons that read them.
+- Parameters: $784 \times 128 + 128 = 100{,}480$, and $128 \times 10 + 10 = 1{,}290$.
+- Correct on 97.5% of the test set (one layer: 92%).
+
+## Shift the digit, lose the answer
+
+![](media/nn_shift.png){.nostretch height=300}
+
+- The same test digits, moved right and down. 2 pixels: the two-layer network drops from 97.5% to 49.5%.
+- Each weight belongs to one pixel position. Moved ink lands on other weights.
+
+## One kernel, everywhere
+
+- An edge or a curve looks the same wherever it is in the image.
+- So we learn **small kernels** (3 × 3) and slide each one over the whole image. This is the convolution of this course.
+- We use the same 9 weights at every position, so a shifted digit gives a shifted result.
+- This needs far fewer weights, 9 per kernel instead of 784 per neuron.
+
+## One neuron that looks at a small window
+
+$$
+\text{image} =
+\begin{bmatrix}
+0 & 0 & 10 & 10 \\
+0 & 0 & 10 & 10 \\
+0 & 0 & 10 & 10 \\
+0 & 0 & 0 & 0
+\end{bmatrix}
+\qquad
+\text{kernel} =
+\begin{bmatrix}
+-1 & 0 & 1 \\
+-2 & 0 & 2 \\
+-1 & 0 & 1
+\end{bmatrix}
+$$
+
+- This neuron has only **9** inputs, the pixels of one 3 × 3 window. Its 9 weights are the kernel.
+- Top-left window: $10 \cdot 1 + 10 \cdot 2 + 10 \cdot 1 = 40$.
+
+## The same neuron, at every position
+
+$$
+\text{image} * \text{kernel} =
+\begin{bmatrix}
+40 & 40 \\
+30 & 30
+\end{bmatrix}
+$$
+
+- This is exactly the convolution we learned, here with the Sobel kernel.
+- The difference is that now the 9 weights are **learned**.
+
+## Convolution is also a matrix
+
+A 1D signal of 5 values and a kernel of 3 weights $(a, b, c)$:
+
+$$
+\begin{bmatrix} x_1 & x_2 & x_3 & x_4 & x_5 \end{bmatrix}
+\begin{bmatrix}
+a & 0 & 0 \\
+b & a & 0 \\
+c & b & a \\
+0 & c & b \\
+0 & 0 & c
+\end{bmatrix}
+=
+\begin{bmatrix} z_1 & z_2 & z_3 \end{bmatrix}
+$$
+
+- A layer with many zeros, and the **same 3 weights** in every column.
+- Fully connected would learn 15 weights. Convolution learns 3.
+
+## A convolutional layer
+
+![](media/nn_conv1.png){.nostretch height=300}
+
+- 8 kernels of 3 × 3, all learned. Each gives one output image: a **channel**.
+- Input 1 × 28 × 28 → output 8 × 28 × 28 (padding keeps the size). Then ReLU.
+- There are $8 \times (3 \times 3 + 1) = 80$ parameters, with 9 weights and one bias per kernel.
+
+## Max pooling
+
+![](media/nn_pool.png){.nostretch height=240}
+
+- We keep the largest value of each 2 × 2 block, so the width and the height become half.
+- 8 × 28 × 28 becomes 8 × 14 × 14. Pooling has no parameters, so there is nothing to learn.
+- The image gets smaller, so the next kernels see a larger part of the digit.
+
+## A second convolutional layer
+
+![](media/nn_kernel_8x3x3.svg){.nostretch height=320}
+
+- Its input has 8 channels, so each kernel is 8 × 3 × 3. It reads all 8 channels and adds everything to **one** number.
+- 16 kernels → 16 channels: 8 × 14 × 14 → 16 × 14 × 14.
+- Parameters: $16 \times (8 \times 3 \times 3 + 1) = 1{,}168$.
+
+## Putting the whole network together
+
+![](media/nn_mnist_diagram.svg){.nostretch height=370}
+
+- Convolution, ReLU and pooling twice; then two fully connected layers, as before.
+- Flatten: the 16 × 7 × 7 numbers become one vector of 784.
+
+## Inside the network
+
+![](media/nn_shapes.png){.nostretch height=270}
+
+- In each block there are more channels and smaller images. The network goes from pixels to questions like "is there a curve at the top left?".
+
+## Shapes and parameters
+
+| Layer | Input | Output | Parameters |
+|---|---|---|---|
+| Conv 1: 8 kernels 3 × 3 | 1 × 28 × 28 | 8 × 28 × 28 | 8 × (3·3·1 + 1) = 80 |
+| MaxPool 2 × 2 | 8 × 28 × 28 | 8 × 14 × 14 | 0 |
+| Conv 2: 16 kernels 3 × 3 | 8 × 14 × 14 | 16 × 14 × 14 | 16 × (3·3·8 + 1) = 1,168 |
+| MaxPool 2 × 2 | 16 × 14 × 14 | 16 × 7 × 7 | 0 |
+| Flatten | 16 × 7 × 7 | 784 | 0 |
+| Fully connected | 784 | 128 | 784 · 128 + 128 = 100,480 |
+| Fully connected | 128 | 10 | 128 · 10 + 10 = 1,290 |
+
+- Convolution: kernels × (k · k · input channels + 1). Fully connected: inputs · outputs + outputs.
+- 103,018 in all, 97% of them in the first fully connected layer.
+
+## How far does a pixel see?
+
+![](media/nn_receptive.png){.nostretch height=280}
+
+- After one 3 × 3 convolution, each pixel depends on 3 × 3 input pixels. After two: 5 × 5. After three: 7 × 7.
+- Pooling doubles it. Deep in the network, one pixel depends on most of the digit.
+
+## In code (to read)
+
+```python
+self.block1 = nn.Sequential(
+    nn.Conv2d(in_channels=1, out_channels=8,
+              kernel_size=3, padding=1),        # 1 x 28 x 28 -> 8 x 28 x 28
+    nn.ReLU(),
+    nn.MaxPool2d(kernel_size=2, stride=2)       # -> 8 x 14 x 14
+)
+```
+
+- Each line is one box of the diagram. PyTorch computes the gradients by itself.
+
+## Result
+
+- Correct on 98.7% of the 10,000 test digits: 128 mistakes.
+
+![](media/nn_mistakes.png){.nostretch height=200}
+
+- Some mistakes are hard for people too. The percentage: how sure the network was.
+
+# Data augmentation
+
+## More examples, for free
+
+![](media/nn_augment.png){.nostretch height=230}
+
+- During training, we change each image a little, at random. We rotate it by up to 10° and shift it by up to 3 pixels.
+- These are the warps of the geometry section. Every epoch the network sees new versions.
+- We only make changes that keep the label. A mirrored 2 is not a 2, but a mirrored cat is still a cat.
+
+## Augmentation: result
+
+![](media/nn_shift.png){.nostretch height=300}
+
+- Trained with shifts, the same network keeps 98.4% at 2 pixels, and 83.7% at 4.
+- The network and its number of parameters are the same. Only the training images changed.
+
+## Training data and test data
+
+- The test images are never used for learning: they show how the network does on **new** images.
+- A network can memorize its training images and still fail on new ones: **overfitting**.
+- More data (or augmentation) helps against it.
+
+# After CNNs
+
+## Bigger CNNs
+
+- Color photos: the input has 3 channels (R, G, B), so the first kernels are 3 × 3 × 3.
+- 2012, AlexNet: about 60 million parameters, 1.2 million photos of 1,000 kinds of objects. The start of deep learning in images.
+- 2015, ResNet: up to 152 layers. Each block **adds** its result to its input, so very deep networks can still be trained.
+- Same building blocks: convolution, ReLU, pooling, a few fully connected layers.
+
+## Transformers: the image as patches
+
+![](media/nn_patches.png){.nostretch height=300}
+
+- Vision Transformer (ViT, 2020): cut the image into patches, turn each patch into a vector (a **token**), like words in a sentence.
+- The same kind of network as in language models (ChatGPT and others).
+
+## Attention
+
+- A convolution mixes each pixel with its **fixed** neighbors, with **fixed** weights.
+- **Attention:** each patch looks at **all** the other patches, and computes from their content how much to take from each one.
+- So from the first layer, a patch of a petal can use a patch on the other side of the flower.
+- Needs much more training data than a CNN. Today both are used: transformers in the largest models, CNNs where speed and small size matter (phones, cameras).
+
+## Creating images: diffusion
+
+![](media/nn_diffusion.png){.nostretch height=230}
+
+- In training, we add noise to millions of images and teach a network to **remove a little noise**.
+- To create an image, we start from pure noise and remove a little noise many times, until an image appears.
+- A text description guides each step ("a sunflower by the sea"). The denoising network: first CNNs, now often transformers.
+
+## Training and inference
+
+| | Training | Inference |
+|---|---|---|
+| What happens | the weights change | the weights are fixed |
+| Input | many labeled images, many times | one new image |
+| Output | a file of weights | a digit |
+| Cost | minutes to weeks | milliseconds |
+
+- The learned weights are saved to a file, and loaded later to classify new images.
+- A **GPU** does thousands of multiplications at once, so training is much faster on it.
+
+## What stays the same
+
+- Weighted sums: a kernel, a neuron, an attention step.
+- The weights are learned from examples, by gradient descent on a loss.
+- Images are arrays of numbers, and the cost is in the multiplications: the reason for NumPy, and for GPUs.

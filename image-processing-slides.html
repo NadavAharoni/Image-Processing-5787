@@ -215,7 +215,7 @@ Nadav Aharoni
 </div>
 </div>
 
-  <p class="date">2026-12-22 18:25</p>
+  <p class="date">2026-12-29 17:22</p>
 </section>
 <section>
 <section id="introduction" class="title-slide slide level1 center">
@@ -2878,12 +2878,3096 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
 <ul>
 <li>About 600 times faster: the same story as the warp.</li>
 </ul>
+</section></section>
+<section id="an-introduction-to-neural-networks" class="title-slide slide level1 center">
+<h1>An introduction to neural networks</h1>
+
+</section>
+
+<section>
+<section id="learning-from-examples" class="title-slide slide level1 center">
+<h1>Learning from examples</h1>
+
+</section>
+<section id="who-chooses-the-weights" class="slide level2">
+<h2>Who chooses the weights?</h2>
+<ul>
+<li>So far, <strong>we</strong> chose the kernels for blur, sharpen and Sobel. Each kernel is a small table of weights.</li>
+<li>To blur or to find edges, we know which weights to use.</li>
+<li>To tell a cat from a dog? A sick patient from a healthy one? Nobody knows the weights.</li>
+<li>The new idea is to <strong>learn</strong> the weights from examples.</li>
+</ul>
+</section>
+<section id="cleveland-heart-disease-data" class="slide level2">
+<h2>Cleveland heart disease data</h2>
+<p><img data-src="media/ni_table_cleveland.png" class="" style="width:92.0%"></p>
+<ul>
+<li>Each <strong>row</strong> is one patient, and each <strong>column</strong> is one feature. The last column is the <strong>class</strong>. <span class="small">Click the table to zoom.</span></li>
+</ul>
+</section>
+<section id="cleveland-heart-disease" class="slide level2">
+<h2>Cleveland heart disease</h2>
+<p><img data-src="media/ni_cleveland.png" class="" height="390"></p>
+<ul>
+<li>This plot shows only <strong>2</strong> of the 13 features, age and maximum heart rate (<code>thalach</code>). Each point is one patient, and the color says whether the patient has heart disease.</li>
+</ul>
+</section>
+<section id="wisconsin-breast-cancer-data" class="slide level2">
+<h2>Wisconsin breast cancer data</h2>
+<p><img data-src="media/ni_table_wisconsin.png" class="" style="width:100.0%"></p>
+<ul>
+<li>Each <strong>row</strong> is one tumor with 30 measurements. The class says whether it is malignant or benign. <span class="small">Click the table to zoom.</span></li>
+</ul>
+</section>
+<section id="wisconsin-breast-cancer" class="slide level2">
+<h2>Wisconsin breast cancer</h2>
+<p><img data-src="media/ni_wisconsin.png" class="" height="430"></p>
+<ul>
+<li>This plot shows only <strong>2</strong> of the 30 features, texture and smoothness. Each point is one tumor. Is it benign or malignant?</li>
+</ul>
+</section>
+<section id="data-as-a-table" class="slide level2">
+<h2>Data as a table</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>sample</th>
+<th>feature 1: texture</th>
+<th>feature 2: smoothness</th>
+<th>label y</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>10.38</td>
+<td>0.1184</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>17.77</td>
+<td>0.0847</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>21.25</td>
+<td>0.1096</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Every <strong>row</strong> is one sample. Every <strong>column</strong> is one feature.</li>
+<li>The label <strong>y</strong> is the right answer, either 0 or 1.</li>
+</ul>
+</section>
+<section id="real-data-has-many-more-features" class="slide level2">
+<h2>Real data has many more features</h2>
+<ul>
+<li>The Cleveland data has 13 features, such as age, sex, blood pressure and cholesterol.</li>
+<li>The Wisconsin data has 30 features. A 28 × 28 image has 784 features.</li>
+<li>We start with <strong>2</strong>, because we can draw them. All the formulas stay the same with 784.</li>
+</ul>
+</section>
+<section id="our-goal" class="slide level2">
+<h2>Our goal</h2>
+<ul>
+<li>Given a <strong>new</strong> patient, with no label, say which class it is.</li>
+<li>With 2 features, we want a <strong>line</strong> that separates the two colors as well as possible.</li>
+<li>With 3 features we need a plane, and with more features a "hyperplane".</li>
+</ul>
+</section>
+<section id="three-features-one-more-column" class="slide level2">
+<h2>Three features: one more column</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>sample</th>
+<th>feature 1: texture</th>
+<th>feature 2: smoothness</th>
+<th>feature 3: mean radius</th>
+<th>label y</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>10.38</td>
+<td>0.1184</td>
+<td>17.99</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>17.77</td>
+<td>0.0847</td>
+<td>20.57</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>21.25</td>
+<td>0.1096</td>
+<td>19.69</td>
+<td>1 (malignant)</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>These are the same Wisconsin tumors, with one more measurement, the <strong>mean radius</strong>.</li>
+<li>With 2 features, a sample is a point <span class="math inline">\((x_1, x_2)\)</span> on a <strong>plane</strong>.</li>
+<li>With 3 features, a sample is a point <span class="math inline">\((x_1, x_2, x_3)\)</span> in <strong>space</strong>.</li>
+</ul>
+</section>
+<section id="three-features-points-in-space" class="slide level2">
+<h2>Three features: points in space</h2>
+<div style="display:flex; gap:24px; justify-content:center; align-items:flex-start">
+  <canvas id="p3d-canvas" width="660" height="520" data-prevent-swipe="" style="cursor:grab; touch-action:none; border:1px solid #c8d3e6"></canvas>
+  <div style="font-size:0.6em; width:300px; text-align:left">
+    <p><b>Drag</b> to rotate.</p>
+    <p><span style="color:#4477aa">●</span> benign (0)<br><span style="color:#ee6655">●</span> malignant (1)</p>
+    <p><button id="p3d-top" style="font-size:1em">From above: 2 features</button></p>
+    <p><button id="p3d-space" style="font-size:1em">3D view</button></p>
+    <p><button id="p3d-plane" style="font-size:1em">Show plane</button></p>
+    <p><button id="p3d-side" style="font-size:1em">Look along the plane</button></p>
+    <p style="color:#666">Each feature is standardized: subtract its mean, divide by its standard deviation.</p>
+  </div>
+</div>
+<script src="media/nn_3d_data.js"></script>
+<script>
+(function () {
+  const c = document.getElementById("p3d-canvas"), g = c.getContext("2d");
+  const W = c.width, H = c.height, P = NN3D.points, w = NN3D.w, b = NN3D.b;
+  const lo = [0, 1, 2].map(k => Math.min(...P.map(p => p[k])));
+  const hi = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
+  const mid = lo.map((v, k) => (v + hi[k]) / 2);
+  const SCALE = 49;
+  const dot = (a, d) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2];
+  const unit = a => a.map(v => v / Math.hypot(...a));
+  const cross = (a, d) => [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]];
+  let yaw = 0, pitch = Math.PI / 2, plane = false, drag = null, timer = null;
+  // screen right, screen up, and the direction toward the viewer, in data coordinates
+  function axes() {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [[cy, sy, 0], [-sy * sp, cy * sp, cp], [sy * cp, -cy * cp, sp]];
+  }
+  let right, up, toward;
+  function project(p) {
+    const d = p.map((v, k) => v - mid[k]);
+    return [W / 2 + SCALE * dot(d, right), H / 2 - SCALE * dot(d, up)];
+  }
+  function line(a, d, color, width) {
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    g.moveTo(...project(a)); g.lineTo(...project(d)); g.stroke();
+  }
+  const corner = i => [0, 1, 2].map(k => (i >> k & 1) ? hi[k] : lo[k]);
+  const edges = [];
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 3; k++) if (!(i >> k & 1)) edges.push([corner(i), corner(i | 1 << k)]);
+  // the plane inside the box: where it crosses the box edges, ordered around the center
+  const cut = [];
+  for (const [a, d] of edges) {
+    const za = dot(w, a) + b, zd = dot(w, d) + b;
+    if (za * zd < 0) cut.push(a.map((v, k) => v + (d[k] - v) * za / (za - zd)));
+  }
+  const center = [0, 1, 2].map(k => cut.reduce((s, p) => s + p[k], 0) / cut.length);
+  const e1 = unit(cut[0].map((v, k) => v - center[k])), e2 = unit(cross(w, e1));
+  const angle = p => { const d = p.map((v, k) => v - center[k]); return Math.atan2(dot(d, e2), dot(d, e1)); };
+  cut.sort((p, q) => angle(p) - angle(q));
+
+  function points(list) {
+    list.sort((p, q) => dot(p, toward) - dot(q, toward));
+    for (const p of list) {
+      g.fillStyle = p[3] ? "rgba(238,102,85,0.8)" : "rgba(68,119,170,0.8)";
+      g.beginPath(); g.arc(...project(p), 3.5, 0, 7); g.fill();
+    }
+  }
+  function draw() {
+    [right, up, toward] = axes();
+    g.clearRect(0, 0, W, H);
+    for (const [a, d] of edges) line(a, d, "#ddd", 1);
+    if (plane) {
+      const near = Math.sign(dot(w, toward)) || 1;
+      points(P.filter(p => (dot(w, p) + b) * near <= 0));   // behind the plane
+      g.fillStyle = "rgba(120,120,120,0.35)"; g.strokeStyle = "#555"; g.lineWidth = 1.5;
+      g.beginPath();
+      cut.forEach((p, i) => i ? g.lineTo(...project(p)) : g.moveTo(...project(p)));
+      g.closePath(); g.fill(); g.stroke();
+      points(P.filter(p => (dot(w, p) + b) * near > 0));    // in front of it
+    } else points(P.slice());
+    g.font = "18px sans-serif"; g.textAlign = "center"; g.fillStyle = "#222";
+    ["x1: texture", "x2: smoothness", "x3: mean radius"].forEach((name, k) => {
+      const end = lo.map((v, j) => j === k ? hi[j] : v);
+      line(lo, end, "#333", 2);
+      const [x, y] = project(end.map((v, j) => j === k ? v + 0.45 : v));
+      // an axis pointing at the viewer has no length on the screen: no label
+      if (Math.abs(toward[k]) < 0.97) g.fillText(name, Math.max(65, Math.min(W - 65, x)), Math.max(18, Math.min(H - 6, y)));
+    });
+  }
+  function turn(toYaw, toPitch) {
+    clearInterval(timer);
+    const y0 = yaw, p0 = pitch;
+    const dy = Math.atan2(Math.sin(toYaw - y0), Math.cos(toYaw - y0));
+    let n = 0;
+    timer = setInterval(() => {
+      const t = ++n / 30, s = t * t * (3 - 2 * t);
+      yaw = y0 + dy * s; pitch = p0 + (toPitch - p0) * s; draw();
+      if (n === 30) clearInterval(timer);
+    }, 25);
+  }
+  c.addEventListener("pointerdown", e => { clearInterval(timer); drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointerup", () => drag = null);
+  c.addEventListener("pointercancel", () => drag = null);
+  c.addEventListener("pointermove", e => {
+    if (!drag) return;
+    yaw -= (e.clientX - drag[0]) * 0.01;
+    pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (e.clientY - drag[1]) * 0.01));
+    drag = [e.clientX, e.clientY];
+    draw();
+  });
+  const button = (id, action) => {
+    const el = document.getElementById(id);
+    el.onclick = () => { action(el); el.blur(); };   // blur: the space key goes back to the slides
+  };
+  button("p3d-top", () => turn(0, Math.PI / 2));
+  button("p3d-space", () => turn(0.6, 0.35));
+  button("p3d-plane", el => { plane = !plane; el.textContent = plane ? "Hide plane" : "Show plane"; draw(); });
+  // yaw at which the viewing direction lies inside the plane, at a small pitch
+  button("p3d-side", () => {
+    const pt = 0.1, r = Math.hypot(w[0], w[1]);
+    turn(Math.atan2(w[1], w[0]) + Math.asin(Math.max(-1, Math.min(1, -w[2] * Math.sin(pt) / (r * Math.cos(pt))))), pt);
+  });
+  draw();
+})();
+</script>
+</section>
+<section id="three-features-a-separating-plane" class="slide level2">
+<h2>Three features: a separating plane</h2>
+<p>With 2 features, we separate with a <strong>line</strong>.</p>
+<p><span class="math display">\[
+w_1 x_1 + w_2 x_2 + b = 0
+\]</span></p>
+<p>With 3 features, we separate with a <strong>plane</strong>. One more feature needs one more weight.</p>
+<p><span class="math display">\[
+w_1 x_1 + w_2 x_2 + w_3 x_3 + b = 0
+\]</span></p>
+<ul>
+<li>Put a point in the left side of the equation and call the result <span class="math inline">\(z\)</span>.</li>
+<li>When <span class="math inline">\(z &gt; 0\)</span>, the point is on one side of the plane (malignant). When <span class="math inline">\(z &lt; 0\)</span>, it is on the other side (benign).</li>
+<li><strong>Choosing a plane = choosing four numbers.</strong></li>
+</ul>
+</section>
+<section id="a-plane-for-our-data" class="slide level2">
+<h2>A plane for our data</h2>
+<p>The computer found these four numbers from the 569 samples (we will see how):</p>
+<p><span class="math display">\[
+z = 1.64\,x_1 + 2.03\,x_2 + 4.92\,x_3 - 1.00
+\]</span></p>
+<p>Sample 1, after standardization: <span class="math inline">\(x = (-2.07,\; 1.57,\; 1.10)\)</span></p>
+<p><span class="math display">\[
+z = 1.64 \cdot (-2.07) + 2.03 \cdot 1.57 + 4.92 \cdot 1.10 - 1.00 \approx 4.2
+\]</span></p>
+<ul>
+<li>Since <span class="math inline">\(z &gt; 0\)</span>, the plane says <strong>malignant</strong>, and the label of sample 1 is indeed malignant. ✔</li>
+<li>The largest weight is <span class="math inline">\(w_3\)</span>, so the radius has the strongest influence on <span class="math inline">\(z\)</span>.</li>
+</ul>
+</section>
+<section id="two-features-or-three" class="slide level2">
+<h2>Two features or three?</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>boundary</th>
+<th>correct</th>
+<th>accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2 features: texture, smoothness</td>
+<td>line</td>
+<td>437 of 569</td>
+<td>76.8%</td>
+</tr>
+<tr class="even">
+<td>3 features: + mean radius</td>
+<td>plane</td>
+<td>531 of 569</td>
+<td>93.3%</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>One more feature, and the two colors separate much better.</li>
+<li>To compare, always answering "benign" is right for 357 of 569 tumors (62.7%).</li>
+</ul>
+<p><span class="small">Counted on the same 569 samples that were used to find the line and the plane.</span></p>
+</section>
+<section id="more-than-three-features" class="slide level2">
+<h2>More than three features</h2>
+<ul>
+<li>With 1 feature, a sample is a number on a line.</li>
+<li>With 2 features, it is a point on a plane, and we separate with a <strong>line</strong>.</li>
+<li>With 3 features, it is a point in space, and we separate with a <strong>plane</strong>.</li>
+<li>With 4 features or more, we <strong>cannot draw</strong> it.</li>
+</ul>
+<div class="fragment">
+<p>But we can still <strong>compute</strong> it: the formula just gets longer.</p>
+</div>
+</section>
+<section id="a-longer-formula" class="slide level2">
+<h2>A longer formula</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>features</th>
+<th><span class="math inline">\(z\)</span></th>
+<th>the boundary <span class="math inline">\(z = 0\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2</td>
+<td><span class="math inline">\(w_1 x_1 + w_2 x_2 + b\)</span></td>
+<td>line</td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td><span class="math inline">\(w_1 x_1 + w_2 x_2 + w_3 x_3 + b\)</span></td>
+<td>plane</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(n\)</span></td>
+<td><span class="math inline">\(w_1 x_1 + w_2 x_2 + \dots + w_n x_n + b\)</span></td>
+<td><strong>hyperplane</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>A <strong>hyperplane</strong> is the name for the "plane" when there are more than 3 features.</li>
+<li>Every feature has its own weight. There is still one bias <span class="math inline">\(b\)</span>.</li>
+</ul>
+</section>
+<section id="thirty-features-784-features" class="slide level2">
+<h2>Thirty features, 784 features</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>data</th>
+<th>features</th>
+<th>weights</th>
+<th>correct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wisconsin, all the measurements</td>
+<td>30</td>
+<td>30 (and <span class="math inline">\(b\)</span>)</td>
+<td>562 of 569 (98.8%)</td>
+</tr>
+<tr class="even">
+<td>A 28 × 28 image, one feature per pixel</td>
+<td>784</td>
+<td>784 (and <span class="math inline">\(b\)</span>)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The code is the same for any number of features.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb68-1"><a href="" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> X <span class="op">@</span> w <span class="op">+</span> b         <span class="co"># one z for every sample (every row of X)</span></span>
+<span id="cb68-2"><a href="" aria-hidden="true" tabindex="-1"></a>malignant <span class="op">=</span> z <span class="op">&gt;</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="same-scale-for-both-features" class="slide level2">
+<h2>Same scale for both features</h2>
+<p><img data-src="media/ni_standardize.png" class="" height="340"></p>
+<ul>
+<li>Texture is around 20 and smoothness is around 0.1. These are very different scales.</li>
+<li>We bring both features to the same scale. This is called to <strong>standardize</strong> them.</li>
+</ul>
+</section>
+<section id="how-to-standardize" class="slide level2">
+<h2>How to standardize</h2>
+<p>For each column (feature), we compute its mean <span class="math inline">\(\mu\)</span> and its standard deviation <span class="math inline">\(s\)</span> over all <span class="math inline">\(N\)</span> samples.</p>
+<p><span class="math display">\[
+\mu = \frac{1}{N} \sum_{i=1}^{N} x_i
+\qquad
+s = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (x_i - \mu)^2}
+\qquad
+x_i' = \frac{x_i - \mu}{s}
+\]</span></p>
+<p>In NumPy, <code>axis=0</code> computes a separate mean and standard deviation for every column.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb69"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb69-1"><a href="" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> (X <span class="op">-</span> X.mean(axis<span class="op">=</span><span class="dv">0</span>)) <span class="op">/</span> X.std(axis<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="standardizing-our-data" class="slide level2">
+<h2>Standardizing our data</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>texture</th>
+<th>smoothness</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>mean <span class="math inline">\(\mu\)</span></td>
+<td>19.29</td>
+<td>0.0964</td>
+</tr>
+<tr class="even">
+<td>standard deviation <span class="math inline">\(s\)</span></td>
+<td>4.30</td>
+<td>0.0141</td>
+</tr>
+</tbody>
+</table>
+<p>The first three samples, before and after standardizing:</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>sample</th>
+<th>texture</th>
+<th>smoothness</th>
+<th><span class="math inline">\(x_1\)</span></th>
+<th><span class="math inline">\(x_2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>10.38</td>
+<td>0.1184</td>
+<td>-2.07</td>
+<td>1.57</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>17.77</td>
+<td>0.0847</td>
+<td>-0.35</td>
+<td>-0.83</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>21.25</td>
+<td>0.1096</td>
+<td>0.46</td>
+<td>0.94</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math display">\[
+\text{Sample 1:} \quad x_1 = \frac{10.38 - 19.29}{4.30} = -2.07
+\qquad
+x_2 = \frac{0.1184 - 0.0964}{0.0141} = 1.57
+\]</span></p>
+</section>
+<section id="which-line-is-best" class="slide level2">
+<h2>Which line is best?</h2>
+<p><img data-src="media/ni_guesses.png" class="" height="430"></p>
+<ul>
+<li>We can guess lines. We need a <strong>number</strong> that says how good a line is.</li>
+</ul>
+</section></section>
+<section>
+<section id="a-perceptron" class="title-slide slide level1 center">
+<h1>A perceptron</h1>
+
+</section>
+<section id="a-line-written-with-weights" class="slide level2">
+<h2>A line, written with weights</h2>
+<p><span class="math display">\[
+z = w_1 x_1 + w_2 x_2 + b
+\]</span></p>
+<ul>
+<li><span class="math inline">\(w_1\)</span> and <span class="math inline">\(w_2\)</span> are the <strong>weights</strong>, and <span class="math inline">\(b\)</span> is the <strong>bias</strong>.</li>
+<li>The line is all the points where <span class="math inline">\(z = 0\)</span>.</li>
+<li>On one side of the line <span class="math inline">\(z &gt; 0\)</span>, on the other <span class="math inline">\(z &lt; 0\)</span>.</li>
+<li><strong>Choosing a line = choosing three numbers.</strong></li>
+</ul>
+</section>
+<section id="example-three-points" class="slide level2">
+<h2>Example: three points</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<p><img data-src="media/ni_toy_line.png" class="" height="420"></p>
+</div><div class="column" style="width:45%;">
+<p><span class="math inline">\(w = (1, 2)\)</span>, <span class="math inline">\(b = -4\)</span></p>
+<p><span class="math display">\[
+z = x_1 + 2 x_2 - 4
+\]</span></p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>point</th>
+<th>z</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P (4, 2)</td>
+<td>4 + 4 − 4 = <strong>4</strong></td>
+</tr>
+<tr class="even">
+<td>Q (1, 1)</td>
+<td>1 + 2 − 4 = <strong>−1</strong></td>
+</tr>
+<tr class="odd">
+<td>R (2, 1)</td>
+<td>2 + 2 − 4 = <strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</section>
+<section id="what-z-tells-us" class="slide level2">
+<h2>What z tells us</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<p><img data-src="media/ni_toy_line.png" class="" height="420"></p>
+</div><div class="column" style="width:45%;">
+<ul>
+<li>The <strong>sign</strong> of z says on which side of the line the point is.</li>
+<li>The <strong>size</strong> of z grows with the distance from the line.</li>
+<li>P has <span class="math inline">\(z = 4\)</span> and is far from the line. Q has <span class="math inline">\(z = -1\)</span> and is close.</li>
+<li>Is z <strong>the</strong> distance? Let's check.</li>
+</ul>
+</div></div>
+</section>
+<section id="one-line-written-twice" class="slide level2">
+<h2>One line, written twice</h2>
+<p><span class="math display">\[
+x_1 + 2 x_2 - 4 = 0
+\qquad\qquad
+2 x_1 + 4 x_2 - 8 = 0
+\]</span></p>
+<ul>
+<li>If we multiply <strong>all three</strong> numbers <span class="math inline">\(w_1, w_2, b\)</span> by 2, the same points still satisfy the equation. It is <strong>the same line</strong>.</li>
+</ul>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>point</th>
+<th>z with <span class="math inline">\(w = (1, 2),\ b = -4\)</span></th>
+<th>z with <span class="math inline">\(w = (2, 4),\ b = -8\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P (4, 2)</td>
+<td>4</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>Q (1, 1)</td>
+<td>−1</td>
+<td>−2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The points did not move, but z doubled. So <strong>z is not the distance</strong>.</li>
+</ul>
+</section>
+<section id="what-the-weights-say" class="slide level2">
+<h2>What the weights say</h2>
+<p><img data-src="media/ni_w_arrow.png" class="" height="340"></p>
+<ul>
+<li>When we draw <span class="math inline">\(w\)</span> as an arrow, it is <strong>perpendicular</strong> to the line. So <span class="math inline">\(w\)</span> sets the line's direction (slope).</li>
+<li><span class="math inline">\((1, 2)\)</span> and <span class="math inline">\((2, 4)\)</span> point the same way, so they give the same slope. Then <span class="math inline">\(b\)</span> moves the line.</li>
+</ul>
+</section>
+<section id="distance-from-the-line" class="slide level2">
+<h2>Distance from the line</h2>
+<p><span class="math display">\[
+\text{distance} = \frac{z}{\lVert w \rVert}
+\qquad
+\lVert w \rVert = \sqrt{w_1^2 + w_2^2}
+\]</span></p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>point</th>
+<th><span class="math inline">\(w = (1, 2)\)</span>: <span class="math inline">\(\lVert w \rVert = 2.24\)</span></th>
+<th><span class="math inline">\(w = (2, 4)\)</span>: <span class="math inline">\(\lVert w \rVert = 4.47\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P</td>
+<td>4 / 2.24 = <strong>1.79</strong></td>
+<td>8 / 4.47 = <strong>1.79</strong></td>
+</tr>
+<tr class="even">
+<td>Q</td>
+<td>−1 / 2.24 = <strong>−0.45</strong></td>
+<td>−2 / 4.47 = <strong>−0.45</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Now both ways give the same answer. The sign still tells the side.</li>
+</ul>
+</section>
+<section id="writing-the-multiplication-as-a-dot-product" class="slide level2">
+<h2>Writing the multiplication as a dot product</h2>
+<p><span class="math display">\[
+z =
+\begin{bmatrix} x_1 &amp; x_2 \end{bmatrix}
+\begin{bmatrix} w_1 \\ w_2 \end{bmatrix}
++ b
+\qquad
+\text{P:}\;
+\begin{bmatrix} 4 &amp; 2 \end{bmatrix}
+\begin{bmatrix} 1 \\ 2 \end{bmatrix}
+- 4 = 4
+\]</span></p>
+<ul>
+<li>We multiply a <strong>row</strong> of features by a <strong>column</strong> of weights. The result is a single number (a scalar).</li>
+</ul>
+<p><span class="small"><em>Side note: convolution does the same thing in each step. It multiplies matching numbers and adds them.</em></span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb70-1"><a href="" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> x <span class="op">@</span> w <span class="op">+</span> b      <span class="co"># x: shape (2,), w: shape (2,)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="from-z-to-a-number-between-0-and-1" class="slide level2">
+<h2>From z to a number between 0 and 1</h2>
+<ul>
+<li><span class="math inline">\(z\)</span> can be any number: <span class="math inline">\(-1000\)</span>, <span class="math inline">\(0.3\)</span>, <span class="math inline">\(57\)</span>.</li>
+<li>We want a <strong>probability</strong>: how sure are we that the class is 1?</li>
+<li>Far on the positive side → close to 1. Far on the negative side → close to 0. On the line → 0.5.</li>
+</ul>
+</section>
+<section id="sigmoid-function" class="slide level2">
+<h2>Sigmoid function</h2>
+<p><span class="math display">\[
+\sigma(z) = \frac{1}{1 + e^{-z}}
+\]</span></p>
+<p><img data-src="media/ni_sigmoid.png" class="" height="330"></p>
+<ul>
+<li>Always between 0 and 1. <span class="math inline">\(\sigma(0) = 0.5\)</span>. Also called the <strong>logistic</strong> function.</li>
+</ul>
+</section>
+<section id="a-perceptron-1" class="slide level2">
+<h2>A perceptron</h2>
+<p>A perceptron combines a <strong>dot product</strong> (plus the bias <span class="math inline">\(b\)</span>) with the <strong>sigmoid function</strong>.</p>
+<p><img data-src="media/ni_perceptron.png" class="" height="240"></p>
+<p><span class="math display">\[
+\hat{y} = \sigma(w_1 x_1 + w_2 x_2 + b)
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\hat{y}\)</span> ("y hat") is the <strong>predicted</strong> probability of class 1.</li>
+<li>If <span class="math inline">\(\hat{y} &gt; 0.5\)</span>, we predict class 1, and otherwise class 0.</li>
+</ul>
+</section>
+<section id="a-perceptron-on-our-three-points" class="slide level2">
+<h2>A perceptron on our three points</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>point</th>
+<th>z</th>
+<th><span class="math inline">\(\hat{y} = \sigma(z)\)</span></th>
+<th>predicted class</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P (4, 2)</td>
+<td>4</td>
+<td>0.98</td>
+<td>1, very sure</td>
+</tr>
+<tr class="even">
+<td>Q (1, 1)</td>
+<td>−1</td>
+<td>0.27</td>
+<td>0, quite sure</td>
+</tr>
+<tr class="odd">
+<td>R (2, 1)</td>
+<td>0</td>
+<td>0.50</td>
+<td>cannot tell</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="same-line-more-sure" class="slide level2">
+<h2>Same line, more sure</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>point</th>
+<th><span class="math inline">\(w = (1, 2),\ b = -4\)</span></th>
+<th><span class="math inline">\(w = (2, 4),\ b = -8\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P: <span class="math inline">\(\sigma(z)\)</span></td>
+<td><span class="math inline">\(\sigma(4) = 0.982\)</span></td>
+<td><span class="math inline">\(\sigma(8) = 0.9997\)</span></td>
+</tr>
+<tr class="even">
+<td>Q: <span class="math inline">\(\sigma(z)\)</span></td>
+<td><span class="math inline">\(\sigma(-1) = 0.27\)</span></td>
+<td><span class="math inline">\(\sigma(-2) = 0.12\)</span></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The sigmoid gets <span class="math inline">\(z\)</span>, not the distance.</li>
+<li>So the size of <span class="math inline">\(w\)</span> says <strong>how sure</strong> we are at a given distance. Learning chooses it too.</li>
+</ul>
+</section>
+<section id="how-wrong-are-we-the-loss" class="slide level2">
+<h2>How wrong are we? The loss</h2>
+<ul>
+<li>For every sample we have the true label <span class="math inline">\(y\)</span> (0 or 1), and our prediction <span class="math inline">\(\hat{y}\)</span>.</li>
+<li>The <strong>loss</strong> is one number. It is small when the prediction is good and large when it is bad.</li>
+<li>If <span class="math inline">\(y = 1\)</span>, we want <span class="math inline">\(\hat{y}\)</span> near 1, and the loss is <span class="math inline">\(-\log \hat{y}\)</span>.</li>
+<li>If <span class="math inline">\(y = 0\)</span>, we want <span class="math inline">\(\hat{y}\)</span> near 0, and the loss is <span class="math inline">\(-\log (1 - \hat{y})\)</span>.</li>
+</ul>
+</section>
+<section id="two-loss-curves" class="slide level2">
+<h2>Two loss curves</h2>
+<p><img data-src="media/ni_logloss.png" class="" height="330"></p>
+<ul>
+<li>When we are sure and right, the loss is near 0. When we are sure and <strong>wrong</strong>, the loss is very large.</li>
+</ul>
+</section>
+<section id="one-formula-for-both-cases" class="slide level2">
+<h2>One formula for both cases</h2>
+<p><span class="math display">\[
+L = - y \log \hat{y} \; - \; (1 - y) \log (1 - \hat{y})
+\]</span></p>
+<ul>
+<li>When <span class="math inline">\(y = 1\)</span>, the second part is multiplied by 0.</li>
+<li>When <span class="math inline">\(y = 0\)</span>, the first part is multiplied by 0.</li>
+<li>No <code>if</code> is needed. This formula is called <strong>binary cross-entropy</strong>.</li>
+</ul>
+</section>
+<section id="loss-examples" class="slide level2">
+<h2>Loss examples</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>point</th>
+<th>true y</th>
+<th><span class="math inline">\(\hat{y}\)</span></th>
+<th>loss</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P</td>
+<td>1</td>
+<td>0.98</td>
+<td>−log 0.98 = <strong>0.02</strong></td>
+<td>right and sure</td>
+</tr>
+<tr class="even">
+<td>Q</td>
+<td>0</td>
+<td>0.27</td>
+<td>−log 0.73 = <strong>0.31</strong></td>
+<td>right, less sure</td>
+</tr>
+<tr class="odd">
+<td>R</td>
+<td>1</td>
+<td>0.50</td>
+<td>−log 0.50 = <strong>0.69</strong></td>
+<td>a coin toss</td>
+</tr>
+<tr class="even">
+<td>P, if its label were 0</td>
+<td>0</td>
+<td>0.98</td>
+<td>−log 0.02 = <strong>4.02</strong></td>
+<td>sure and wrong</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>(<span class="math inline">\(\log\)</span> is the natural logarithm, as <code>np.log</code>.)</li>
+</ul>
+</section></section>
+<section>
+<section id="how-does-it-learn" class="title-slide slide level1 center">
+<h1>How does it learn?</h1>
+
+</section>
+<section id="one-sample-is-not-enough" class="slide level2">
+<h2>One sample is not enough</h2>
+<ul>
+<li>It is easy to move a line so that <strong>one</strong> point is right.</li>
+<li>But the same line may be wrong for hundreds of others.</li>
+<li>A good line is good for <strong>all</strong> the samples together.</li>
+</ul>
+</section>
+<section id="loss-of-a-line-the-mean" class="slide level2">
+<h2>Loss of a line (the mean)</h2>
+<p><span class="math display">\[
+L = \frac{L_1 + L_2 + \dots + L_N}{N}
+\]</span></p>
+<ul>
+<li>Compute the loss of each sample, and take the average.</li>
+<li>Our three points: <span class="math inline">\((0.02 + 0.31 + 0.69) / 3 = 0.34\)</span>.</li>
+<li><strong>One line → one number.</strong> Now we can compare lines.</li>
+</ul>
+</section>
+<section id="two-lines-two-losses" class="slide level2">
+<h2>Two lines, two losses</h2>
+<p><img data-src="media/ni_two_lines.png" class="" height="345"></p>
+<ul>
+<li>Each thin or thick segment is the distance of a point from the line. The circled points are on the wrong side.</li>
+<li>Both lines have 6 wrong points, but line A has the smaller mean loss. Its wrong points are closer to the line.</li>
+</ul>
+</section>
+<section id="learning-loop" class="slide level2">
+<h2>Learning loop</h2>
+<ol type="1">
+<li><strong>Guess</strong> a line by choosing any <span class="math inline">\(w_1, w_2, b\)</span>.</li>
+<li>Compute <span class="math inline">\(\hat{y}\)</span> for <strong>all</strong> the samples.</li>
+<li>Compute the loss of each sample, and take the <strong>mean</strong>.</li>
+<li>Change <span class="math inline">\(w_1, w_2, b\)</span> a little, so that the mean loss gets <strong>smaller</strong>.</li>
+<li>Go back to step 2, until the loss stops getting smaller.</li>
+</ol>
+</section>
+<section id="but-which-way-should-we-move" class="slide level2">
+<h2>But which way should we move?</h2>
+<ul>
+<li>We could try random changes, and keep the good ones. Very slow.</li>
+<li>With 100,000 weights this is hopeless.</li>
+<li>A better way is to find out, for each weight, whether <strong>increasing</strong> it makes the loss go up or down, and how fast.</li>
+</ul>
+</section>
+<section id="a-curve-for-one-weight" class="slide level2">
+<h2>A curve for one weight</h2>
+<p><img data-src="media/ni_gd1d.png" class="" height="330"></p>
+<ul>
+<li>Suppose there is only one weight. The loss is a curve. We want its lowest point.</li>
+<li>We cannot see the whole curve. We only know the <strong>slope</strong> where we stand. Step downhill.</li>
+</ul>
+</section>
+<section id="a-surface-for-two-weights" class="slide level2">
+<h2>A surface for two weights</h2>
+<ul>
+<li>With two weights, the loss is a <strong>surface</strong>, like a landscape with hills and valleys.</li>
+<li>Learning = walking down to the bottom of a valley, in the fog.</li>
+<li>To practice, we use a surface that we can draw.</li>
+</ul>
+<p><span class="math display">\[
+z = \sin x + \sin y
+\]</span></p>
+</section>
+<section id="surface-z-sin-x-sin-y" class="slide level2">
+<h2>Surface z = sin x + sin y</h2>
+<p><img data-src="media/ni_surface.png" class="" height="400"></p>
+<ul>
+<li>Many hills and many valleys. Two ways to draw the same thing.</li>
+</ul>
+</section>
+<section id="gradient" class="slide level2">
+<h2>Gradient</h2>
+<p><img data-src="media/ni_arrows.png" class="" height="350"></p>
+<ul>
+<li>The <strong>gradient</strong> is a vector with one number per variable. It points <strong>uphill</strong>, and its length is the steepness.</li>
+<li>The arrows show <strong>minus</strong> the gradient, which is the way down.</li>
+</ul>
+</section>
+<section id="gradient-descent" class="slide level2">
+<h2>Gradient descent</h2>
+<p><span class="math display">\[
+\mathbf{w} \leftarrow \mathbf{w} - \eta \, \mathbf{g}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(\mathbf{g}\)</span> is the gradient. <span class="math inline">\(\eta\)</span> ("eta") is the <strong>learning rate</strong>, which sets the size of the step.</li>
+<li>Steep slope → large step. Near the bottom the slope is flat → small steps.</li>
+<li>We do not compute gradients by hand. The library does it.</li>
+</ul>
+</section>
+<section id="learning-rate-with-one-weight" class="slide level2">
+<h2>Learning rate with one weight</h2>
+<p><img data-src="media/ni_rates1d.png" class="" height="330"></p>
+<ul>
+<li>A rate that is too small is very slow. With a rate that is too large, we jump over the valley and may move away from it.</li>
+</ul>
+</section>
+<section id="learning-rate-with-two-variables" class="slide level2">
+<h2>Learning rate with two variables</h2>
+<p><img data-src="media/ni_rates.png" class="" height="380"></p>
+<ul>
+<li>All three runs start at the red point and take 30 steps, with different learning rates. The star shows where each one ended.</li>
+</ul>
+</section>
+<section id="choosing-a-starting-point" class="slide level2">
+<h2>Choosing a starting point</h2>
+<p><img data-src="media/ni_starts.png" class="" height="380"></p>
+<ul>
+<li>With the same learning rate, three starting points lead to <strong>different valleys</strong>.</li>
+<li>Gradient descent finds a low point nearby, not necessarily the lowest one.</li>
+</ul>
+</section>
+<section id="try-it-gradient-descent" class="slide level2">
+<h2>Try it: gradient descent</h2>
+<div style="display:flex; gap:24px; justify-content:center; align-items:flex-start">
+  <canvas id="gd-canvas" width="440" height="440" style="cursor:crosshair"></canvas>
+  <div style="font-size:0.7em; width:340px; text-align:left">
+    <p>Click on the map to choose a starting point.<br>Dark = low.</p>
+    <p>Learning rate:
+      <select id="gd-rate" style="font-size:1em">
+        <option>0.05</option><option>0.3</option><option selected="">1</option><option>2</option><option>3.5</option>
+      </select></p>
+    <p><button id="gd-step" style="font-size:1em">One step</button>
+       <button id="gd-run" style="font-size:1em">Run 30 steps</button></p>
+    <p id="gd-out" style="font-family:monospace"></p>
+  </div>
+</div>
+<script>
+(function () {
+  const c = document.getElementById("gd-canvas"), g = c.getContext("2d"), N = 440, R = 6;
+  const back = g.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i / N * 2 * R - R, y = R - j / N * 2 * R;
+    const t = (Math.sin(x) + Math.sin(y) + 2) / 4, k = 4 * (j * N + i);
+    back.data.set([40 + 210 * t * t, 10 + 220 * t, 90 + 80 * Math.sin(Math.PI * t) - 50 * t, 255], k);
+  }
+  let path = [[0.5, 1]], timer = null;
+  const px = p => [(p[0] + R) / (2 * R) * N, (R - p[1]) / (2 * R) * N];
+  function draw() {
+    g.putImageData(back, 0, 0);
+    g.strokeStyle = "white"; g.lineWidth = 2; g.beginPath();
+    path.forEach((p, i) => i ? g.lineTo(...px(p)) : g.moveTo(...px(p)));
+    g.stroke();
+    path.forEach((p, i) => {
+      g.fillStyle = i === 0 ? "red" : i === path.length - 1 ? "orange" : "white";
+      g.beginPath(); g.arc(...px(p), i === 0 || i === path.length - 1 ? 6 : 3, 0, 7); g.fill();
+    });
+    const [x, y] = path[path.length - 1];
+    document.getElementById("gd-out").innerHTML = "step " + (path.length - 1) + "<br>x = " + x.toFixed(2) +
+      "<br>y = " + y.toFixed(2) + "<br>z = " + (Math.sin(x) + Math.sin(y)).toFixed(3);
+  }
+  function step() {
+    const [x, y] = path[path.length - 1], r = +document.getElementById("gd-rate").value;
+    path.push([x - r * Math.cos(x), y - r * Math.cos(y)]);
+    draw();
+  }
+  c.addEventListener("click", e => {
+    clearInterval(timer);
+    const b = c.getBoundingClientRect();
+    path = [[(e.clientX - b.left) / b.width * 2 * R - R, R - (e.clientY - b.top) / b.height * 2 * R]];
+    draw();
+  });
+  document.getElementById("gd-step").onclick = () => { clearInterval(timer); step(); };
+  document.getElementById("gd-run").onclick = () => {
+    clearInterval(timer);
+    let n = 0;
+    timer = setInterval(() => { step(); if (++n >= 30) clearInterval(timer); }, 200);
+  };
+  draw();
+})();
+</script>
+</section>
+<section id="learning-loop-in-code" class="slide level2">
+<h2>Learning loop in code</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb71-1"><a href="" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">1.0</span>, <span class="fl">1.0</span>])            <span class="co"># a first guess</span></span>
+<span id="cb71-2"><a href="" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb71-3"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-4"><a href="" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1000</span>):</span>
+<span id="cb71-5"><a href="" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb71-6"><a href="" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x, y <span class="kw">in</span> <span class="bu">zip</span>(X, Y):           <span class="co"># all the samples</span></span>
+<span id="cb71-7"><a href="" aria-hidden="true" tabindex="-1"></a>        y_hat <span class="op">=</span> sigmoid(x <span class="op">@</span> w <span class="op">+</span> b)</span>
+<span id="cb71-8"><a href="" aria-hidden="true" tabindex="-1"></a>        total <span class="op">+=</span> <span class="op">-</span>y <span class="op">*</span> np.log(y_hat) <span class="op">-</span> (<span class="dv">1</span> <span class="op">-</span> y) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> y_hat)</span>
+<span id="cb71-9"><a href="" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> total <span class="op">/</span> <span class="bu">len</span>(X)            <span class="co"># the mean</span></span>
+<span id="cb71-10"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-11"><a href="" aria-hidden="true" tabindex="-1"></a>    dw, db <span class="op">=</span> compute_gradients(X, Y, w, b)    <span class="co"># which way to move?</span></span>
+<span id="cb71-12"><a href="" aria-hidden="true" tabindex="-1"></a>    w <span class="op">-=</span> LEARNING_RATE <span class="op">*</span> dw                   <span class="co"># move a little</span></span>
+<span id="cb71-13"><a href="" aria-hidden="true" tabindex="-1"></a>    b <span class="op">-=</span> LEARNING_RATE <span class="op">*</span> db</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="back-to-our-data-the-line-moves" class="slide level2">
+<h2>Back to our data: the line moves</h2>
+<p><img data-src="media/ni_epochs.png" class="" height="420"></p>
+<ul>
+<li>Start from a bad guess. Every step moves the line a little. Learning rate 0.5, all 569 tumors in every step.</li>
+</ul>
+</section>
+<section id="watching-the-loss-go-down" class="slide level2">
+<h2>Watching the loss go down</h2>
+<p><img data-src="media/ni_loss_curve.png" class="" height="250"></p>
+<ul>
+<li>The loss goes down fast at first, then slower, and then it almost stops changing. At that point we are done.</li>
+<li>We get <span class="math inline">\(w = (1.23, 1.10)\)</span> and <span class="math inline">\(b = -0.74\)</span>, which is correct on 77% of the tumors.</li>
+<li>It is not 100% because the two colors overlap. With all 30 features it is much better.</li>
+</ul>
+</section>
+<section id="using-only-some-samples-in-each-step" class="slide level2">
+<h2>Using only some samples in each step</h2>
+<ul>
+<li>With 60,000 images, or millions, one step over <strong>all</strong> of them is slow.</li>
+<li>Instead, each step can take a small random group of samples, called a <strong>batch</strong> (for example 64 samples).</li>
+<li>The mean loss of the batch is a good estimate of the mean loss of all.</li>
+<li>One pass over all the samples is called an <strong>epoch</strong>.</li>
+</ul>
+</section>
+<section id="batches-are-noisier-but-work" class="slide level2">
+<h2>Batches are noisier, but work</h2>
+<p><img data-src="media/ni_batches.png" class="" height="330"></p>
+<ul>
+<li>Each step is much cheaper (16 samples instead of 569), and the loss goes down almost the same way.</li>
+<li>This method is called <strong>stochastic</strong> gradient descent (stochastic means random).</li>
+</ul>
+</section></section>
+<section>
+<section id="many-samples-a-matrix" class="title-slide slide level1 center">
+<h1>Many samples: a matrix</h1>
+
+</section>
+<section id="back-to-the-heart-disease-data" class="slide level2">
+<h2>Back to the heart disease data</h2>
+<p><img data-src="media/ni_table_cleveland.png" class="" style="width:92.0%"></p>
+<ul>
+<li>A <strong>sample</strong> is one patient, which is one row. A <strong>feature</strong> is one thing we measured, which is one column. <span class="small">Click the table to zoom.</span></li>
+</ul>
+</section>
+<section id="patients-as-a-matrix" class="slide level2">
+<h2>Patients as a matrix</h2>
+<div style="font-size: 0.75em">
+<p><span class="math display">\[
+X =
+\begin{bmatrix}
+58 &amp; 0 &amp; 2 &amp; 142 &amp; 228 &amp; 0 &amp; 2 &amp; 135 &amp; 0 &amp; 3.1 &amp; 2 &amp; 0 &amp; 3 \\
+53 &amp; 1 &amp; 1 &amp; 130 &amp; 228 &amp; 1 &amp; 2 &amp; 124 &amp; 1 &amp; 0.4 &amp; 2 &amp; 2 &amp; 3 \\
+60 &amp; 1 &amp; 3 &amp; 142 &amp; 230 &amp; 0 &amp; 0 &amp; 140 &amp; 1 &amp; 0.1 &amp; 3 &amp; 0 &amp; 7 \\
+\vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots
+\end{bmatrix}
+\qquad
+\mathbf{y} =
+\begin{bmatrix} 0 \\ 1 \\ 1 \\ \vdots \end{bmatrix}
+\]</span></p>
+</div>
+<ul>
+<li>The first row of <span class="math inline">\(X\)</span> is the first patient, 58 years old. The first column is the age of all the patients.</li>
+<li>The class is <strong>not</strong> a column of <span class="math inline">\(X\)</span>. It goes into <span class="math inline">\(\mathbf{y}\)</span>, where 1 means heart disease.</li>
+<li>With 303 patients and 13 features, <span class="math inline">\(X\)</span> is <span class="math inline">\(303 \times 13\)</span>, <span class="math inline">\(\mathbf{y}\)</span> has 303 numbers and <span class="math inline">\(\mathbf{w}\)</span> has 13 weights.</li>
+</ul>
+</section>
+<section id="each-sample-is-a-row" class="slide level2">
+<h2>Each sample is a row</h2>
+<p><span class="math display">\[
+X =
+\begin{bmatrix}
+4 &amp; 2 \\
+1 &amp; 1 \\
+2 &amp; 1
+\end{bmatrix}
+\quad
+\begin{matrix}
+\leftarrow \text{P} \\
+\leftarrow \text{Q} \\
+\leftarrow \text{R}
+\end{matrix}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(X\)</span> has a row for every sample and a column for every feature, so its shape is <span class="math inline">\(N \times n\)</span>.</li>
+<li>To compute by hand, we go back to our three points, with 3 samples and 2 features.</li>
+</ul>
+</section>
+<section id="one-multiplication-all-the-zs" class="slide level2">
+<h2>One multiplication, all the z's</h2>
+<p><span class="math display">\[
+\mathbf{z} = X \mathbf{w} + b =
+\begin{bmatrix}
+4 &amp; 2 \\
+1 &amp; 1 \\
+2 &amp; 1
+\end{bmatrix}
+\begin{bmatrix} 1 \\ 2 \end{bmatrix}
+- 4 =
+\begin{bmatrix}
+4 \cdot 1 + 2 \cdot 2 - 4 \\
+1 \cdot 1 + 1 \cdot 2 - 4 \\
+2 \cdot 1 + 1 \cdot 2 - 4
+\end{bmatrix}
+=
+\begin{bmatrix} 4 \\ -1 \\ 0 \end{bmatrix}
+\]</span></p>
+<ul>
+<li>The shapes are <span class="math inline">\((3 \times 2) \cdot (2 \times 1) = 3 \times 1\)</span>, which gives one <span class="math inline">\(z\)</span> per sample.</li>
+</ul>
+</section>
+<section id="then-sigmoid-and-loss-element-by-element" class="slide level2">
+<h2>Then sigmoid and loss, element by element</h2>
+<p><span class="math display">\[
+\mathbf{z} = \begin{bmatrix} 4 \\ -1 \\ 0 \end{bmatrix}
+\quad
+\hat{\mathbf{y}} = \sigma(\mathbf{z}) = \begin{bmatrix} 0.98 \\ 0.27 \\ 0.50 \end{bmatrix}
+\quad
+\mathbf{y} = \begin{bmatrix} 1 \\ 0 \\ 1 \end{bmatrix}
+\quad
+\text{losses} = \begin{bmatrix} 0.02 \\ 0.31 \\ 0.69 \end{bmatrix}
+\]</span></p>
+<p><span class="math display">\[
+L = \frac{1}{N} \sum_{i=1}^{N} L_i = \frac{0.02 + 0.31 + 0.69}{3} = 0.34
+\]</span></p>
+<p>This mean loss is the same number as before.</p>
+</section>
+<section id="numpy-without-a-loop" class="slide level2">
+<h2>NumPy without a loop</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb72"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb72-1"><a href="" aria-hidden="true" tabindex="-1"></a>y_hat <span class="op">=</span> sigmoid(X <span class="op">@</span> w <span class="op">+</span> b)                       <span class="co"># shape (N,)</span></span>
+<span id="cb72-2"><a href="" aria-hidden="true" tabindex="-1"></a>losses <span class="op">=</span> <span class="op">-</span>Y <span class="op">*</span> np.log(y_hat) <span class="op">-</span> (<span class="dv">1</span> <span class="op">-</span> Y) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> y_hat)</span>
+<span id="cb72-3"><a href="" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> losses.mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>It replaces the inner <code>for</code> of the learning loop.</li>
+<li>The <strong>learning is the same</strong>, with the same loss, gradient and steps.</li>
+<li>The difference is speed, because NumPy (and a GPU) do the multiplications together.</li>
+</ul>
+</section></section>
+<section>
+<section id="multiple-categories" class="title-slide slide level1 center">
+<h1>Multiple categories</h1>
+<div style="font-size: 3.5em; text-align: center;">
+<p>🐶 🐱 🐭 🐟</p>
+</div>
+</section>
+<section id="until-now-yes-or-no" class="slide level2">
+<h2>Until now, yes or no</h2>
+<table class="data-table caption-top">
+<thead>
+<tr class="groups header">
+<th colspan="13" data-quarto-table-cell-role="th">X (the features)</th>
+<th class="y" data-quarto-table-cell-role="th">y</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">age</th>
+<th data-quarto-table-cell-role="th">sex</th>
+<th data-quarto-table-cell-role="th">chest pain type</th>
+<th data-quarto-table-cell-role="th">resting blood pressure</th>
+<th data-quarto-table-cell-role="th">chole­sterol</th>
+<th data-quarto-table-cell-role="th">high blood sugar</th>
+<th data-quarto-table-cell-role="th">resting ECG</th>
+<th data-quarto-table-cell-role="th">maximum heart rate</th>
+<th data-quarto-table-cell-role="th">exercise angina</th>
+<th data-quarto-table-cell-role="th">ST depres­sion</th>
+<th data-quarto-table-cell-role="th">ST slope</th>
+<th data-quarto-table-cell-role="th">vessels colored</th>
+<th data-quarto-table-cell-role="th">thal</th>
+<th class="y" data-quarto-table-cell-role="th">heart disease?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>58</td>
+<td>0</td>
+<td>2</td>
+<td>142</td>
+<td>228</td>
+<td>0</td>
+<td>2</td>
+<td>135</td>
+<td>0</td>
+<td>3.1</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="even">
+<td>53</td>
+<td>1</td>
+<td>1</td>
+<td>130</td>
+<td>228</td>
+<td>1</td>
+<td>2</td>
+<td>124</td>
+<td>1</td>
+<td>0.4</td>
+<td>2</td>
+<td>2</td>
+<td>3</td>
+<td class="y yes">1 (yes)</td>
+</tr>
+<tr class="odd">
+<td>60</td>
+<td>1</td>
+<td>3</td>
+<td>142</td>
+<td>230</td>
+<td>0</td>
+<td>0</td>
+<td>140</td>
+<td>1</td>
+<td>0.1</td>
+<td>3</td>
+<td>0</td>
+<td>7</td>
+<td class="y yes">1 (yes)</td>
+</tr>
+<tr class="even">
+<td>68</td>
+<td>0</td>
+<td>2</td>
+<td>134</td>
+<td>354</td>
+<td>0</td>
+<td>2</td>
+<td>124</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="odd">
+<td>52</td>
+<td>1</td>
+<td>3</td>
+<td>108</td>
+<td>266</td>
+<td>0</td>
+<td>2</td>
+<td>144</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+<td>6</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="even">
+<td>52</td>
+<td>0</td>
+<td>1</td>
+<td>138</td>
+<td>268</td>
+<td>0</td>
+<td>0</td>
+<td>142</td>
+<td>0</td>
+<td>1.1</td>
+<td>2</td>
+<td>0</td>
+<td>7</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="odd">
+<td>68</td>
+<td>0</td>
+<td>3</td>
+<td>142</td>
+<td>300</td>
+<td>0</td>
+<td>2</td>
+<td>167</td>
+<td>0</td>
+<td>0.3</td>
+<td>1</td>
+<td>0</td>
+<td>7</td>
+<td class="y yes">1 (yes)</td>
+</tr>
+<tr class="even">
+<td>61</td>
+<td>1</td>
+<td>3</td>
+<td>141</td>
+<td>259</td>
+<td>0</td>
+<td>0</td>
+<td>179</td>
+<td>0</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>7</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="odd">
+<td>50</td>
+<td>0</td>
+<td>1</td>
+<td>150</td>
+<td>233</td>
+<td>0</td>
+<td>2</td>
+<td>181</td>
+<td>0</td>
+<td>3.5</td>
+<td>2</td>
+<td>0</td>
+<td>7</td>
+<td class="y no">0 (no)</td>
+</tr>
+<tr class="even">
+<td>59</td>
+<td>0</td>
+<td>2</td>
+<td>146</td>
+<td>236</td>
+<td>0</td>
+<td>2</td>
+<td>136</td>
+<td>1</td>
+<td>0.3</td>
+<td>2</td>
+<td>1</td>
+<td>3</td>
+<td class="y yes">1 (yes)</td>
+</tr>
+<tr class="odd">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td class="y">...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Until now, every question had two possible answers, <strong>yes or no</strong>.</li>
+<li>So the label <span class="math inline">\(y\)</span> was a single number, 0 or 1.</li>
+</ul>
+</section>
+<section id="identifying-a-category" class="slide level2">
+<h2>Identifying a category</h2>
+<ul>
+<li>Many questions have more than two possible answers.</li>
+<li>Is this animal a 🐶 dog, a 🐱 cat, a 🐭 mouse or a 🐟 fish?</li>
+<li>Each possible answer is a <strong>category</strong>.</li>
+<li>Note: the words <strong>class</strong> and <strong>label</strong> are also used for categories.</li>
+</ul>
+</section>
+<section id="example-1-three-kinds-of-iris" class="slide level2">
+<h2>Example 1: three kinds of iris</h2>
+<div class="photo-row">
+<figure><img src="media/ni_iris_setosa.jpg" alt="Iris setosa"><figcaption>setosa</figcaption></figure>
+<figure><img src="media/ni_iris_versicolor.jpg" alt="Iris versicolor"><figcaption>versicolor</figcaption></figure>
+<figure><img src="media/ni_iris_virginica.jpg" alt="Iris virginica"><figcaption>virginica</figcaption></figure>
+</div>
+<ul>
+<li>The <strong>iris</strong> (in Hebrew, אִירוּס) is a flower with many species.</li>
+<li>The botanist Edgar Anderson measured 150 such flowers, 50 of each kind.</li>
+<li>He measured the length and width of the <strong>petals</strong> (עלי כותרת) and of the <strong>sepals</strong> (עלי גביע).</li>
+<li>These measurements are often enough to tell which kind a flower is.</li>
+</ul>
+<p><span class="small">Cropped, from Wikimedia Commons: setosa by Radomil (CC BY-SA 3.0), versicolor by D. Langlois (CC BY-SA 3.0), virginica by F. Mayfield (CC BY-SA 2.0).</span></p>
+</section>
+<section id="example-1-measuring-iris-flowers" class="slide level2">
+<h2>Example 1: measuring iris flowers</h2>
+<table class="data-table caption-top">
+<thead>
+<tr class="groups header">
+<th colspan="4" data-quarto-table-cell-role="th">X (the features)</th>
+<th class="y" data-quarto-table-cell-role="th">y</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">sepal length</th>
+<th data-quarto-table-cell-role="th">sepal width</th>
+<th data-quarto-table-cell-role="th">petal length</th>
+<th data-quarto-table-cell-role="th">petal width</th>
+<th class="y" data-quarto-table-cell-role="th">category</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5.1</td>
+<td>3.5</td>
+<td>1.4</td>
+<td>0.2</td>
+<td class="y">setosa</td>
+</tr>
+<tr class="even">
+<td>4.9</td>
+<td>3.0</td>
+<td>1.4</td>
+<td>0.2</td>
+<td class="y">setosa</td>
+</tr>
+<tr class="odd">
+<td>4.7</td>
+<td>3.2</td>
+<td>1.3</td>
+<td>0.2</td>
+<td class="y">setosa</td>
+</tr>
+<tr class="even">
+<td>7.0</td>
+<td>3.2</td>
+<td>4.7</td>
+<td>1.4</td>
+<td class="y">versicolor</td>
+</tr>
+<tr class="odd">
+<td>6.4</td>
+<td>3.2</td>
+<td>4.5</td>
+<td>1.5</td>
+<td class="y">versicolor</td>
+</tr>
+<tr class="even">
+<td>6.9</td>
+<td>3.1</td>
+<td>4.9</td>
+<td>1.5</td>
+<td class="y">versicolor</td>
+</tr>
+<tr class="odd">
+<td>6.3</td>
+<td>3.3</td>
+<td>6.0</td>
+<td>2.5</td>
+<td class="y">virginica</td>
+</tr>
+<tr class="even">
+<td>5.8</td>
+<td>2.7</td>
+<td>5.1</td>
+<td>1.9</td>
+<td class="y">virginica</td>
+</tr>
+<tr class="odd">
+<td>7.1</td>
+<td>3.0</td>
+<td>5.9</td>
+<td>2.1</td>
+<td class="y">virginica</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td class="y">...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>These are iris flowers, measured in centimeters. The features <span class="math inline">\(X\)</span> are 4 numbers per flower.</li>
+<li>The column <span class="math inline">\(y\)</span> now holds one of <strong>3 categories</strong>.</li>
+</ul>
+</section>
+<section id="example-1-flowers-as-points" class="slide level2">
+<h2>Example 1: flowers as points</h2>
+<p><img data-src="media/ni_iris.png" class="" height="420"></p>
+<ul>
+<li>This plot shows 2 of the 4 features. Each color is one category.</li>
+<li>One line can separate only two sides, so it cannot give three answers.</li>
+</ul>
+</section>
+<section id="example-2-recognizing-digits" class="slide level2">
+<h2>Example 2: recognizing digits</h2>
+<p><img data-src="media/nn_digits.png" class="" height="280"></p>
+<ul>
+<li>Our goal is to look at an image of a handwritten digit and say which digit it is.</li>
+<li>There are <strong>10 categories</strong>, the digits 0 to 9.</li>
+<li>This data set is called MNIST. It has 70,000 images, each with its correct digit.</li>
+</ul>
+</section>
+<section id="example-2-an-image-is-a-list-of-numbers" class="slide level2">
+<h2>Example 2: an image is a list of numbers</h2>
+<div class="r-stack">
+<p><img data-src="media/ni_pixels_1.png" class="nostretch" style="width:100.0%"></p>
+<p><img data-src="media/ni_pixels_2.png" class="nostretch fragment" style="width:100.0%"></p>
+</div>
+<ul>
+<li>Each image has 28 × 28 gray pixels, and every pixel is one number.</li>
+</ul>
+</section>
+<section id="example-2-one-image-is-one-row-of-x" class="slide level2">
+<h2>Example 2: one image is one row of X</h2>
+<p><span class="math display">\[
+\text{image } (28 \times 28)
+\;\rightarrow\;
+\mathbf{x} = \begin{bmatrix} x_1 &amp; x_2 &amp; x_3 &amp; \dots &amp; x_{784} \end{bmatrix}
+\]</span></p>
+<ul>
+<li>We write the rows of the image one after the other, in one long row.</li>
+<li><span class="math inline">\(28 \times 28 = 784\)</span>, so each image has <strong>784 features</strong>.</li>
+</ul>
+</section>
+<section id="example-2-the-digits-table" class="slide level2">
+<h2>Example 2: the digits table</h2>
+<table class="data-table caption-top">
+<thead>
+<tr class="groups header">
+<td></td>
+<th colspan="17" data-quarto-table-cell-role="th">X (the features)</th>
+<th class="y" data-quarto-table-cell-role="th">y</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">image</th>
+<th data-quarto-table-cell-role="th">pixel 1</th>
+<th data-quarto-table-cell-role="th">pixel 2</th>
+<th data-quarto-table-cell-role="th">pixel 3</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 156</th>
+<th data-quarto-table-cell-role="th">pixel 157</th>
+<th data-quarto-table-cell-role="th">pixel 158</th>
+<th data-quarto-table-cell-role="th">pixel 159</th>
+<th data-quarto-table-cell-role="th">pixel 160</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 408</th>
+<th data-quarto-table-cell-role="th">pixel 409</th>
+<th data-quarto-table-cell-role="th">pixel 410</th>
+<th data-quarto-table-cell-role="th">pixel 411</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 783</th>
+<th data-quarto-table-cell-role="th">pixel 784</th>
+<th class="y" data-quarto-table-cell-role="th">category</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>18</td>
+<td>126</td>
+<td>136</td>
+<td>175</td>
+<td>26</td>
+<td>...</td>
+<td>253</td>
+<td>253</td>
+<td>119</td>
+<td>25</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">5</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>238</td>
+<td>252</td>
+<td>252</td>
+<td>252</td>
+<td>237</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>243</td>
+<td>234</td>
+<td>179</td>
+<td>241</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">4</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>124</td>
+<td>253</td>
+<td>...</td>
+<td>193</td>
+<td>23</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">1</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>252</td>
+<td>251</td>
+<td>77</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">9</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>13</td>
+<td>25</td>
+<td>100</td>
+<td>122</td>
+<td>7</td>
+<td>...</td>
+<td>255</td>
+<td>253</td>
+<td>253</td>
+<td>228</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">2</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>71</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>252</td>
+<td>108</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">1</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>253</td>
+<td>253</td>
+<td>253</td>
+<td>253</td>
+<td>253</td>
+<td>...</td>
+<td>252</td>
+<td>252</td>
+<td>252</td>
+<td>177</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">3</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>162</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td class="y">1</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td class="y">...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>It has the same structure as the heart disease table, with a row per sample and a column per feature.</li>
+<li>The pixels at the corners are usually black (0). The digit is in the middle pixels.</li>
+</ul>
+</section>
+<section id="one-hot-vectors" class="slide level2">
+<h2>One-hot vectors</h2>
+<p>To train, we convert every category into a vector that has one place for every category. It is <strong>0 everywhere, except for a single 1</strong>.</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>category</th>
+<th>dog</th>
+<th>cat</th>
+<th>mouse</th>
+<th>fish</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>🐶 dog</td>
+<td><strong>1</strong></td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>🐱 cat</td>
+<td>0</td>
+<td><strong>1</strong></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>🐭 mouse</td>
+<td>0</td>
+<td>0</td>
+<td><strong>1</strong></td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>🐟 fish</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td><strong>1</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>This is called a <strong>one-hot</strong> vector, because exactly one place is "on".</li>
+</ul>
+</section>
+<section id="turning-y-into-a-matrix" class="slide level2">
+<h2>Turning y into a matrix</h2>
+<p><span class="math display">\[
+\mathbf{y} =
+\begin{bmatrix}
+\text{cat} \\ \text{dog} \\ \text{fish} \\ \text{cat}
+\end{bmatrix}
+\quad\rightarrow\quad
+Y =
+\begin{bmatrix}
+0 &amp; 1 &amp; 0 &amp; 0 \\
+1 &amp; 0 &amp; 0 &amp; 0 \\
+0 &amp; 0 &amp; 0 &amp; 1 \\
+0 &amp; 1 &amp; 0 &amp; 0
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li>The order of the columns is dog, cat, mouse, fish.</li>
+<li><span class="math inline">\(Y\)</span> has a row for every sample and a column for every category.</li>
+</ul>
+</section>
+<section id="example-1-one-hot-vectors-for-the-irises" class="slide level2">
+<h2>Example 1: one-hot vectors for the irises</h2>
+<table class="data-table caption-top">
+<thead>
+<tr class="groups header">
+<th colspan="4" data-quarto-table-cell-role="th">X (the features)</th>
+<th colspan="3" class="y" data-quarto-table-cell-role="th">Y (one-hot)</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">sepal length</th>
+<th data-quarto-table-cell-role="th">sepal width</th>
+<th data-quarto-table-cell-role="th">petal length</th>
+<th data-quarto-table-cell-role="th">petal width</th>
+<th class="y" data-quarto-table-cell-role="th">setosa</th>
+<th class="y" data-quarto-table-cell-role="th">versicolor</th>
+<th class="y" data-quarto-table-cell-role="th">virginica</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5.1</td>
+<td>3.5</td>
+<td>1.4</td>
+<td>0.2</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>4.9</td>
+<td>3.0</td>
+<td>1.4</td>
+<td>0.2</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>4.7</td>
+<td>3.2</td>
+<td>1.3</td>
+<td>0.2</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>7.0</td>
+<td>3.2</td>
+<td>4.7</td>
+<td>1.4</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>6.4</td>
+<td>3.2</td>
+<td>4.5</td>
+<td>1.5</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>6.9</td>
+<td>3.1</td>
+<td>4.9</td>
+<td>1.5</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>6.3</td>
+<td>3.3</td>
+<td>6.0</td>
+<td>2.5</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+</tr>
+<tr class="even">
+<td>5.8</td>
+<td>2.7</td>
+<td>5.1</td>
+<td>1.9</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+</tr>
+<tr class="odd">
+<td>7.1</td>
+<td>3.0</td>
+<td>5.9</td>
+<td>2.1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The features did not change. The single column <span class="math inline">\(y\)</span> became <strong>3 columns</strong>, one for each category.</li>
+<li>Every row has exactly one 1.</li>
+</ul>
+</section>
+<section id="example-2-one-hot-vectors-for-the-digits" class="slide level2">
+<h2>Example 2: one-hot vectors for the digits</h2>
+<table class="data-table caption-top">
+<thead>
+<tr class="groups header">
+<td></td>
+<th colspan="9" data-quarto-table-cell-role="th">X (the features)</th>
+<th colspan="10" class="y" data-quarto-table-cell-role="th">Y (one-hot)</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">image</th>
+<th data-quarto-table-cell-role="th">pixel 1</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 157</th>
+<th data-quarto-table-cell-role="th">pixel 158</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 409</th>
+<th data-quarto-table-cell-role="th">pixel 410</th>
+<th data-quarto-table-cell-role="th">...</th>
+<th data-quarto-table-cell-role="th">pixel 784</th>
+<th class="y" data-quarto-table-cell-role="th">0</th>
+<th class="y" data-quarto-table-cell-role="th">1</th>
+<th class="y" data-quarto-table-cell-role="th">2</th>
+<th class="y" data-quarto-table-cell-role="th">3</th>
+<th class="y" data-quarto-table-cell-role="th">4</th>
+<th class="y" data-quarto-table-cell-role="th">5</th>
+<th class="y" data-quarto-table-cell-role="th">6</th>
+<th class="y" data-quarto-table-cell-role="th">7</th>
+<th class="y" data-quarto-table-cell-role="th">8</th>
+<th class="y" data-quarto-table-cell-role="th">9</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>0</td>
+<td>...</td>
+<td>126</td>
+<td>136</td>
+<td>...</td>
+<td>253</td>
+<td>119</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>0</td>
+<td>...</td>
+<td>252</td>
+<td>252</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>234</td>
+<td>179</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>23</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>251</td>
+<td>77</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>0</td>
+<td>...</td>
+<td>25</td>
+<td>100</td>
+<td>...</td>
+<td>253</td>
+<td>253</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>108</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>0</td>
+<td>...</td>
+<td>253</td>
+<td>253</td>
+<td>...</td>
+<td>252</td>
+<td>252</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td>0</td>
+<td>...</td>
+<td>0</td>
+<td class="y">0</td>
+<td class="y">1</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+<td class="y">0</td>
+</tr>
+<tr class="even">
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td>...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+<td class="y">...</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The single column <span class="math inline">\(y\)</span> became <strong>10 columns</strong>, one for each digit from 0 to 9.</li>
+<li>Every row has exactly one 1.</li>
+</ul>
+</section>
+<section id="learning-a-matrix" class="slide level2">
+<h2>Learning a matrix</h2>
+<p><img data-src="media/ni_matrix_symbols.png" class="" style="width:82.0%"></p>
+<ul>
+<li>The input <span class="math inline">\(\mathbf{x}\)</span> is <strong>one sample</strong>, here one flower with 4 features.</li>
+<li>The matrix <span class="math inline">\(W\)</span> has a <strong>row for every feature</strong> and a <strong>column for every category</strong>. There is also a bias <span class="math inline">\(\mathbf{b}\)</span>.</li>
+<li>The result <span class="math inline">\(\mathbf{z}\)</span> has one number for every category.</li>
+<li><strong>Learning</strong> means finding the numbers in <span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span>.</li>
+</ul>
+</section>
+<section id="example-2-learning-a-matrix-for-the-digits" class="slide level2">
+<h2>Example 2: learning a matrix for the digits</h2>
+<p><img data-src="media/ni_matrix_digits.png" class="" style="width:100.0%"></p>
+<ul>
+<li>The input <span class="math inline">\(\mathbf{x}\)</span> is one image, written as a row of <strong>784 pixels</strong>.</li>
+<li><span class="math inline">\(W\)</span> has a <strong>row for every pixel</strong> and a <strong>column for every digit</strong>.</li>
+<li>The result <span class="math inline">\(\mathbf{z}\)</span> has <strong>10 numbers</strong>, one for every digit.</li>
+</ul>
+</section>
+<section id="choosing-the-category" class="slide level2">
+<h2>Choosing the category</h2>
+<p><img data-src="media/ni_matrix_numbers.png" class="" style="width:82.0%"></p>
+<ul>
+<li>Each <span class="math inline">\(z\)</span> comes from one column of <span class="math inline">\(W\)</span>, for example for versicolor:</li>
+</ul>
+<p><span class="math display">\[
+z_2 = 6.4 \cdot 0.5 + 3.2 \cdot (-0.3) + 4.5 \cdot (-0.2) + 1.5 \cdot (-0.9) + 2 = 1.99
+\]</span></p>
+<ul>
+<li>The <strong>largest <span class="math inline">\(z\)</span></strong> gives the answer, here <strong>versicolor</strong>.</li>
+</ul>
+</section>
+<section id="applying-softmax" class="slide level2">
+<h2>Applying softmax</h2>
+<p><img data-src="media/ni_matrix_softmax.png" class="" style="width:82.0%"></p>
+<ul>
+<li>In practice, we apply one more function to <span class="math inline">\(\mathbf{z}\)</span>, called <strong>softmax</strong>.</li>
+<li>The results are <strong>between 0 and 1</strong>, and <strong>their sum is 1</strong>.</li>
+<li>The largest <span class="math inline">\(z\)</span> becomes the largest result.</li>
+</ul>
+</section>
+<section id="computing-softmax" class="slide level2">
+<h2>Computing softmax</h2>
+<p><span class="math display">\[
+\text{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_m}}
+\]</span></p>
+<p><img data-src="media/ni_softmax_steps.png" class="" style="width:100.0%"></p>
+<p><span class="math display">\[
+\text{versicolor:} \quad \frac{e^{1.99}}{e^{-2.26} + e^{1.99} + e^{0.27}} = \frac{7.32}{8.73} = 0.84
+\]</span></p>
+</section>
+<section id="softmax-gives-probabilities" class="slide level2">
+<h2>Softmax gives probabilities</h2>
+<p><span class="math display">\[
+\text{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_m}}
+\]</span></p>
+<p><img data-src="media/ni_softmax_steps.png" class="" style="width:100.0%"></p>
+<ul>
+<li><span class="math inline">\(e\)</span> to any power is <strong>positive</strong>, so all the results are positive.</li>
+<li>We divide by the sum, so the results <strong>add up to 1</strong>.</li>
+<li>So we can read the results as <strong>probabilities</strong>. Here, versicolor gets 84%.</li>
+</ul>
+</section>
+<section id="loss-with-multiple-categories" class="slide level2">
+<h2>Loss with multiple categories</h2>
+<p><img data-src="media/ni_loss_onehot.png" class="" style="width:72.0%"></p>
+<ul>
+<li>We look only at the result of the <strong>correct category</strong>, where <span class="math inline">\(\mathbf{y}\)</span> is 1.</li>
+<li>The <strong>loss</strong> is minus the log of this number.</li>
+<li>If the flower were a virginica, the loss would be larger, <span class="math inline">\(-\log(0.15) = 1.90\)</span>.</li>
+</ul>
+</section>
+<section id="why-minus-log" class="slide level2">
+<h2>Why minus log?</h2>
+<p><img data-src="media/ni_minus_log.png" class="" style="width:100.0%"></p>
+<ul>
+<li>Between 0 and 1, the log is negative. The minus makes the loss <strong>positive</strong>.</li>
+<li>If the result is 1, the loss is <strong>0</strong>. There is nothing to improve.</li>
+<li>As the result gets close to 0, the loss becomes <strong>very large</strong>.</li>
+</ul>
+</section>
+<section id="from-one-sample-to-its-loss" class="slide level2">
+<h2>From one sample to its loss</h2>
+<div class="r-stack">
+<p><img data-src="media/ni_matrix_process_1.png" class="nostretch" style="width:100.0%"></p>
+<p><img data-src="media/ni_matrix_process_2.png" class="nostretch fragment" style="width:100.0%" data-fragment-index="1"></p>
+</div>
+<ul>
+<li>We do this for every sample, and compute the <strong>mean loss</strong>.</li>
+</ul>
+<div class="fragment" data-fragment-index="1">
+<ul>
+<li><strong>Learning</strong> changes <span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span> to make the mean loss smaller.</li>
+</ul>
+</div>
+</section>
+<section id="many-samples-at-once" class="slide level2">
+<h2>Many samples at once</h2>
+<div class="r-stack">
+<p><img data-src="media/ni_batch_1.png" class="nostretch" style="width:100.0%"></p>
+<p><img data-src="media/ni_batch_2.png" class="nostretch fragment" style="width:100.0%" data-fragment-index="1"></p>
+</div>
+<ul>
+<li>We put three flowers one under the other, so <span class="math inline">\(X\)</span> has <strong>a row for every sample</strong>.</li>
+<li><span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span> are the same as before. <span class="math inline">\(Z\)</span> also has a row for every sample.</li>
+</ul>
+<div class="fragment" data-fragment-index="1">
+<ul>
+<li>Flower 2 is the one we already know. Its row in <span class="math inline">\(X\)</span> gives the same <span class="math inline">\(\mathbf{z}\)</span> as before.</li>
+</ul>
+</div>
+</section>
+<section id="softmax-on-every-row" class="slide level2">
+<h2>Softmax on every row</h2>
+<p><img data-src="media/ni_batch_softmax.png" class="" style="width:100.0%"></p>
+<p><span class="math display">\[
+P_{ij} = \frac{e^{Z_{ij}}}{\text{sum of row } i \text{ of } e^{Z}}
+\]</span></p>
+<ul>
+<li>Every flower has <strong>its own sum</strong>, so every row of <span class="math inline">\(P\)</span> adds up to 1.</li>
+<li>The matrix is almost sure about flower 1, and much less sure about flower 3.</li>
+</ul>
+</section>
+<section id="mean-loss-of-all-the-samples" class="slide level2">
+<h2>Mean loss of all the samples</h2>
+<p><img data-src="media/ni_batch_loss.png" class="" style="width:100.0%"></p>
+<p><span class="math display">\[
+L = \frac{0.01 + 0.17 + 0.45}{3} = 0.21
+\]</span></p>
+<ul>
+<li>Flower 3 has the largest loss, because its result is the least sure.</li>
+<li>The <strong>mean loss</strong> is the number that learning makes smaller.</li>
+</ul>
+</section>
+<section id="many-samples-in-numpy" class="slide level2">
+<h2>Many samples in NumPy</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb73"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb73-1"><a href="" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> X <span class="op">@</span> W <span class="op">+</span> b                               <span class="co"># a row for every sample</span></span>
+<span id="cb73-2"><a href="" aria-hidden="true" tabindex="-1"></a>E <span class="op">=</span> np.exp(Z)</span>
+<span id="cb73-3"><a href="" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> E <span class="op">/</span> E.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)        <span class="co"># softmax on every row</span></span>
+<span id="cb73-4"><a href="" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-5"><a href="" aria-hidden="true" tabindex="-1"></a>losses <span class="op">=</span> <span class="op">-</span>np.log((P <span class="op">*</span> Y).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>))       <span class="co"># the number where Y is 1</span></span>
+<span id="cb73-6"><a href="" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> losses.mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>There is <strong>no loop</strong> over the samples. Every line works on all the rows together.</li>
+<li><code>axis=1</code> gives one sum for every row, and <code>keepdims=True</code> keeps it as a column, so each row is divided by its own sum.</li>
+<li><code>P * Y</code> keeps only the number where <span class="math inline">\(Y\)</span> is 1, because all the others are multiplied by 0.</li>
+</ul>
+</section>
+<section id="comparing-p-with-y" class="slide level2">
+<h2>Comparing P with Y</h2>
+<p><img data-src="media/ni_grad_error.png" class="" style="width:88.0%"></p>
+<ul>
+<li>To learn, we need to know <strong>which way</strong> to change <span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span>. We start from <span class="math inline">\(P - Y\)</span>.</li>
+<li>A number close to <strong>0</strong> means that the result is already good.</li>
+<li>For flower 3, versicolor is <strong>too high</strong> (0.36) and virginica is <strong>too low</strong> (−0.36).</li>
+</ul>
+</section>
+<section id="gradient-of-w" class="slide level2">
+<h2>Gradient of W</h2>
+<p><img data-src="media/ni_grad_matrix.png" class="" style="width:76.0%"></p>
+<p><span class="math display">\[
+\text{gradient of } W = \frac{1}{N} \, X^T (P - Y)
+\]</span></p>
+<ul>
+<li>The formula comes from the <strong>derivative</strong> of the loss. We do not prove it here.</li>
+<li><span class="math inline">\(X^T\)</span> is <span class="math inline">\(X\)</span> with its rows and columns swapped.</li>
+</ul>
+</section>
+<section id="gradient-of-b" class="slide level2">
+<h2>Gradient of b</h2>
+<p><img data-src="media/ni_grad_bias.png" class="" style="width:76.0%"></p>
+<p><span class="math display">\[
+\text{gradient of } \mathbf{b} = \frac{1}{N} \cdot \text{sum of the rows of } (P - Y)
+\]</span></p>
+<ul>
+<li>For versicolor, (0.01 − 0.16 + 0.36) / 3 = <strong>0.07</strong>.</li>
+<li><span class="math inline">\(X\)</span> does not appear here, because <span class="math inline">\(\mathbf{b}\)</span> is not multiplied by <span class="math inline">\(X\)</span>.</li>
+</ul>
+</section>
+<section id="one-step-of-gradient-descent" class="slide level2">
+<h2>One step of gradient descent</h2>
+<p><img data-src="media/ni_grad_step.png" class="" style="width:88.0%"></p>
+<p><span class="math display">\[
+W \leftarrow W - \eta \cdot \text{gradient of } W
+\qquad
+\mathbf{b} \leftarrow \mathbf{b} - \eta \cdot \text{gradient of } \mathbf{b}
+\]</span></p>
+<ul>
+<li>Here the learning rate is <span class="math inline">\(\eta = 0.05\)</span>. The versicolor weights go down and the virginica weights go up.</li>
+<li>After this one step, the mean loss goes down from <strong>0.21 to 0.19</strong>.</li>
+</ul>
+</section>
+<section id="learning-loop-in-numpy" class="slide level2">
+<h2>Learning loop in NumPy</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb74"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb74-1"><a href="" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> np.zeros((<span class="dv">4</span>, <span class="dv">3</span>))</span>
+<span id="cb74-2"><a href="" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.zeros(<span class="dv">3</span>)</span>
+<span id="cb74-3"><a href="" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2000</span>):</span>
+<span id="cb74-4"><a href="" aria-hidden="true" tabindex="-1"></a>    E <span class="op">=</span> np.exp(X <span class="op">@</span> W <span class="op">+</span> b)</span>
+<span id="cb74-5"><a href="" aria-hidden="true" tabindex="-1"></a>    P <span class="op">=</span> E <span class="op">/</span> E.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb74-6"><a href="" aria-hidden="true" tabindex="-1"></a>    W <span class="op">=</span> W <span class="op">-</span> <span class="fl">0.05</span> <span class="op">*</span> X.T <span class="op">@</span> (P <span class="op">-</span> Y) <span class="op">/</span> <span class="bu">len</span>(X)</span>
+<span id="cb74-7"><a href="" aria-hidden="true" tabindex="-1"></a>    b <span class="op">=</span> b <span class="op">-</span> <span class="fl">0.05</span> <span class="op">*</span> (P <span class="op">-</span> Y).mean(axis<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>steps, on all 150 flowers</th>
+<th>0</th>
+<th>10</th>
+<th>100</th>
+<th>2,000</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>mean loss</td>
+<td>1.10</td>
+<td>0.83</td>
+<td>0.45</td>
+<td>0.13</td>
+</tr>
+<tr class="even">
+<td>correct flowers</td>
+<td>50</td>
+<td>100</td>
+<td>139</td>
+<td><strong>148</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>We start with zeros. The same step, repeated many times, <strong>learns</strong> <span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span>.</li>
+</ul>
+</section>
+<section id="example-1-the-result-of-learning" class="slide level2">
+<h2>Example 1: the result of learning</h2>
+<p><img data-src="media/ni_iris_regions.png" class="" height="420"></p>
+<ul>
+<li>We ran the same loop on <strong>two features</strong> only, so that we can draw the result.</li>
+<li>The background color shows the largest <span class="math inline">\(z\)</span>. <strong>145 of 150</strong> are correct.</li>
+</ul>
+</section>
+<section id="a-layer" class="slide level2">
+<h2>A layer</h2>
+<p><img data-src="media/ni_matrix_layer.png" class="" style="width:82.0%"></p>
+<ul>
+<li>Multiplying by <span class="math inline">\(W\)</span> and adding <span class="math inline">\(\mathbf{b}\)</span> is called a <strong>layer</strong>.</li>
+<li>Numbers go in (<span class="math inline">\(\mathbf{x}\)</span>) and numbers come out (<span class="math inline">\(\mathbf{z}\)</span>).</li>
+<li>From now on we look at a layer as <strong>one component</strong>, and later we will connect several layers.</li>
+</ul>
+</section>
+<section id="fully-connected-layer" class="slide level2">
+<h2>Fully connected layer</h2>
+<p><img data-src="media/ni_fully_connected.png" class="" style="width:76.0%"></p>
+<ul>
+<li>Books and papers call it a <strong>fully connected layer</strong>, and draw it like this.</li>
+<li>Every <span class="math inline">\(x\)</span> is connected to every <span class="math inline">\(z\)</span>, and <strong>every line is one number in <span class="math inline">\(W\)</span></strong>.</li>
+<li>The orange lines are column 2 of <span class="math inline">\(W\)</span>. The bias is usually not drawn.</li>
+</ul>
+</section>
+<section id="parameters-of-a-layer" class="slide level2">
+<h2>Parameters of a layer</h2>
+<p>The numbers that are learned, <span class="math inline">\(W\)</span> and <span class="math inline">\(\mathbf{b}\)</span>, are called <strong>parameters</strong>.</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>data</th>
+<th>numbers in <span class="math inline">\(W\)</span></th>
+<th>numbers in <span class="math inline">\(\mathbf{b}\)</span></th>
+<th>parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>iris flowers</td>
+<td>4 × 3 = 12</td>
+<td>3</td>
+<td><strong>15</strong></td>
+</tr>
+<tr class="even">
+<td>digits</td>
+<td>784 × 10 = 7,840</td>
+<td>10</td>
+<td><strong>7,850</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Every step of gradient descent changes <strong>all</strong> of them a little.</li>
+</ul>
+</section>
+<section id="example-2-weights-learned-for-the-digits" class="slide level2">
+<h2>Example 2: weights learned for the digits</h2>
+<p><img data-src="media/nn_templates.png" class="" height="340"></p>
+<ul>
+<li>Each column of <span class="math inline">\(W\)</span> has 784 weights, so we can draw it as a 28 × 28 image.</li>
+<li>A bright pixel on <strong>red</strong> raises the <span class="math inline">\(z\)</span> of this digit, and on <strong>blue</strong> it lowers it.</li>
+<li>This one layer is correct on <strong>92%</strong> of new images.</li>
+</ul>
+</section></section>
+<section>
+<section id="deep-learning" class="title-slide slide level1 center">
+<h1>Deep learning</h1>
+
+</section>
+<section id="sometimes-no-line-is-enough" class="slide level2">
+<h2>Sometimes no line is enough</h2>
+<div class="r-stack">
+<p><img data-src="media/ni_ring_1.png" class="nostretch" height="415"></p>
+<p><img data-src="media/ni_ring_2.png" class="nostretch fragment" data-fragment-index="1" height="415"></p>
+<p><img data-src="media/ni_ring_3.png" class="nostretch fragment" data-fragment-index="2" height="415"></p>
+<p><img data-src="media/ni_ring_4.png" class="nostretch fragment" data-fragment-index="3" height="415"></p>
+</div>
+<ul>
+<li>We want to separate the blue points from the red points.</li>
+</ul>
+<div class="fragment" data-fragment-index="1">
+<ul>
+<li><strong>No single line</strong> is enough. Some red points stay on the blue side.</li>
+</ul>
+</div>
+</section>
+<section id="idea-more-than-one-layer" class="slide level2">
+<h2>Idea: more than one layer</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/ni_two_layer_flow.png" class="quarto-figure quarto-figure-center" height="350"></p>
+</figure>
+</div>
+<ul>
+<li>The output of the first layer is the <strong>input of the second layer</strong>.</li>
+<li>The columns of <span class="math inline">\(Z_1\)</span> are not categories. Only the last layer gives categories.</li>
+<li>We want two layers to separate <strong>more complex shapes</strong> than one layer can.</li>
+</ul>
+</section>
+<section id="two-matrices-are-really-one" class="slide level2">
+<h2>Two matrices are really one</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/ni_collapse.png" class="quarto-figure quarto-figure-center" style="width:74.0%"></p>
+</figure>
+</div>
+<p><span class="math display">\[
+(\mathbf{x} W_1) W_2 = \mathbf{x} (W_1 W_2)
+\]</span></p>
+<ul>
+<li>As in geometric transformations, two matrices <strong>combine into one</strong>.</li>
+<li>So two layers like this do <strong>nothing more</strong> than one layer.</li>
+</ul>
+</section>
+<section id="relu" class="slide level2">
+<h2>ReLU</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/nn_relu.png" class="quarto-figure quarto-figure-center" height="270"></p>
+</figure>
+</div>
+<p><span class="math display">\[
+\text{ReLU}(z) = \max(0, z)
+\qquad
+\text{ReLU}([-3.2, \; -1.94, \; 1.54]) = [0, \; 0, \; 1.54]
+\]</span></p>
+<ul>
+<li><strong>ReLU</strong> replaces every negative number with 0, and keeps the others.</li>
+<li>No matrix can do this, so we put it <strong>between</strong> the two layers.</li>
+</ul>
+</section>
+<section id="two-layers-with-relu-between-them" class="slide level2">
+<h2>Two layers with ReLU between them</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/ni_two_layer_flow_relu.png" class="quarto-figure quarto-figure-center" height="350"></p>
+</figure>
+</div>
+<ul>
+<li>With ReLU, the two matrices <strong>do not</strong> combine into one.</li>
+<li>The first layer can have <strong>as many columns as we want</strong>, even more than the features.</li>
+</ul>
+</section>
+<section id="terminology-neurons-and-hidden-layers" class="slide level2">
+<h2>Terminology: neurons and hidden layers</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/ni_two_layer_flow_names.png" class="quarto-figure quarto-figure-center" height="350"></p>
+</figure>
+</div>
+<ul>
+<li>One column of <span class="math inline">\(W\)</span>, with its bias, is called a <strong>neuron</strong>. It gives one column of <span class="math inline">\(Z\)</span>.</li>
+<li>All the layers except the last one are called <strong>hidden layers</strong>.</li>
+<li>ReLU is often considered <strong>part of the neuron</strong>.</li>
+</ul>
+</section>
+<section id="several-lines-together" class="slide level2">
+<h2>Several lines together</h2>
+<div class="r-stack">
+<p><img data-src="media/ni_three_lines_1.png" class="nostretch" style="width:88.0%"></p>
+<p><img data-src="media/ni_three_lines_2.png" class="nostretch fragment" style="width:88.0%" data-fragment-index="1"></p>
+</div>
+<ul>
+<li>Every column, with its bias, gives <strong>one line</strong>. Three columns give three lines.</li>
+</ul>
+<div class="fragment" data-fragment-index="1">
+<ul>
+<li>Together, the three lines <strong>close an area</strong> around the blue points.</li>
+</ul>
+</div>
+</section>
+<section id="how-is-this-different-from-the-irises" class="slide level2">
+<h2>How is this different from the irises?</h2>
+<p><img data-src="media/ni_iris_vs_lines.png" class="" style="width:74.0%"></p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>irises</th>
+<th>ring</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>One column gives</td>
+<td>a <strong>category</strong></td>
+<td>a <strong>line</strong></td>
+</tr>
+<tr class="even">
+<td>We compare its <span class="math inline">\(z\)</span> with</td>
+<td>the other <span class="math inline">\(z\)</span>'s, and take the largest</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>The lines</td>
+<td>stop where they meet</td>
+<td>cross and continue</td>
+</tr>
+<tr class="even">
+<td>The result is</td>
+<td>the answer</td>
+<td>the input of another layer</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="on-which-side-of-every-line" class="slide level2">
+<h2>On which side of every line?</h2>
+<p><img data-src="media/ni_relu_points.png" class="" style="width:100.0%"></p>
+<ul>
+<li><span class="math inline">\(Z_1\)</span> is <strong>negative</strong> on the inner side of a line, and positive on the outer side.</li>
+<li>After ReLU, only the lines that a point is <strong>outside</strong> of give a number above 0.</li>
+<li>The blue point is inside all three lines, so its row in <span class="math inline">\(H\)</span> is <strong>all zeros</strong>.</li>
+</ul>
+</section>
+<section id="second-layer-blue-or-red" class="slide level2">
+<h2>Second layer: blue or red</h2>
+<p><img data-src="media/ni_second_layer.png" class="" style="width:100.0%"></p>
+<ul>
+<li>The second layer has <strong>two columns</strong>, blue and red. The largest wins.</li>
+<li>All zeros give blue. One large number is enough to give red.</li>
+<li>The two layers together give a <strong>closed border</strong> around the blue points.</li>
+</ul>
+</section>
+<section id="more-neurons-more-lines" class="slide level2">
+<h2>More neurons, more lines</h2>
+<p><img data-src="media/ni_neurons.png" class="" style="width:100.0%"></p>
+<ul>
+<li>Every neuron in the <strong>hidden layer</strong> gives one line. More neurons give more lines.</li>
+<li>The border bends where it crosses the dashed lines.</li>
+</ul>
+</section>
+<section id="the-shape-does-not-have-to-be-convex" class="slide level2">
+<h2>The shape does not have to be convex</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="media/ni_nonconvex.png" class="quarto-figure quarto-figure-center" height="390"></p>
+</figure>
+</div>
+<ul>
+<li>A network with 8 hidden neurons <strong>learned</strong> this border from the data.</li>
+</ul>
+</section>
+<section id="lines-planes-and-hyperplanes" class="slide level2">
+<h2>Lines, planes and hyperplanes</h2>
+<ul>
+<li>With 2 features every hidden neuron is a <strong>line</strong>.</li>
+<li>With 3 features it is a <strong>plane</strong>, and with more features it is a <strong>hyperplane</strong>.</li>
+<li>A digit image has 784 features. The idea is the same, but we cannot draw it.</li>
+</ul>
+</section></section>
+<section>
+<section id="layers-and-convolution" class="title-slide slide level1 center">
+<h1>Layers and convolution</h1>
+
+</section>
+<section id="two-layers-for-digits" class="slide level2">
+<h2>Two layers for digits</h2>
+<p>784 → <strong>128</strong> → 10</p>
+<p><span class="math display">\[
+\mathbf{h} = \text{ReLU}(\mathbf{x} W_1 + \mathbf{b}_1) \qquad \mathbf{z} = \mathbf{h} W_2 + \mathbf{b}_2
+\]</span></p>
+<ul>
+<li>A hidden layer of 128 neurons, then 10 neurons that read them.</li>
+<li>Parameters: <span class="math inline">\(784 \times 128 + 128 = 100{,}480\)</span>, and <span class="math inline">\(128 \times 10 + 10 = 1{,}290\)</span>.</li>
+<li>Correct on 97.5% of the test set (one layer: 92%).</li>
+</ul>
+</section>
+<section id="shift-the-digit-lose-the-answer" class="slide level2">
+<h2>Shift the digit, lose the answer</h2>
+<p><img data-src="media/nn_shift.png" class="" height="300"></p>
+<ul>
+<li>The same test digits, moved right and down. 2 pixels: the two-layer network drops from 97.5% to 49.5%.</li>
+<li>Each weight belongs to one pixel position. Moved ink lands on other weights.</li>
+</ul>
+</section>
+<section id="one-kernel-everywhere" class="slide level2">
+<h2>One kernel, everywhere</h2>
+<ul>
+<li>An edge or a curve looks the same wherever it is in the image.</li>
+<li>So we learn <strong>small kernels</strong> (3 × 3) and slide each one over the whole image. This is the convolution of this course.</li>
+<li>We use the same 9 weights at every position, so a shifted digit gives a shifted result.</li>
+<li>This needs far fewer weights, 9 per kernel instead of 784 per neuron.</li>
+</ul>
+</section>
+<section id="one-neuron-that-looks-at-a-small-window" class="slide level2">
+<h2>One neuron that looks at a small window</h2>
+<p><span class="math display">\[
+\text{image} =
+\begin{bmatrix}
+0 &amp; 0 &amp; 10 &amp; 10 \\
+0 &amp; 0 &amp; 10 &amp; 10 \\
+0 &amp; 0 &amp; 10 &amp; 10 \\
+0 &amp; 0 &amp; 0 &amp; 0
+\end{bmatrix}
+\qquad
+\text{kernel} =
+\begin{bmatrix}
+-1 &amp; 0 &amp; 1 \\
+-2 &amp; 0 &amp; 2 \\
+-1 &amp; 0 &amp; 1
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li>This neuron has only <strong>9</strong> inputs, the pixels of one 3 × 3 window. Its 9 weights are the kernel.</li>
+<li>Top-left window: <span class="math inline">\(10 \cdot 1 + 10 \cdot 2 + 10 \cdot 1 = 40\)</span>.</li>
+</ul>
+</section>
+<section id="the-same-neuron-at-every-position" class="slide level2">
+<h2>The same neuron, at every position</h2>
+<p><span class="math display">\[
+\text{image} * \text{kernel} =
+\begin{bmatrix}
+40 &amp; 40 \\
+30 &amp; 30
+\end{bmatrix}
+\]</span></p>
+<ul>
+<li>This is exactly the convolution we learned, here with the Sobel kernel.</li>
+<li>The difference is that now the 9 weights are <strong>learned</strong>.</li>
+</ul>
+</section>
+<section id="convolution-is-also-a-matrix" class="slide level2">
+<h2>Convolution is also a matrix</h2>
+<p>A 1D signal of 5 values and a kernel of 3 weights <span class="math inline">\((a, b, c)\)</span>:</p>
+<p><span class="math display">\[
+\begin{bmatrix} x_1 &amp; x_2 &amp; x_3 &amp; x_4 &amp; x_5 \end{bmatrix}
+\begin{bmatrix}
+a &amp; 0 &amp; 0 \\
+b &amp; a &amp; 0 \\
+c &amp; b &amp; a \\
+0 &amp; c &amp; b \\
+0 &amp; 0 &amp; c
+\end{bmatrix}
+=
+\begin{bmatrix} z_1 &amp; z_2 &amp; z_3 \end{bmatrix}
+\]</span></p>
+<ul>
+<li>A layer with many zeros, and the <strong>same 3 weights</strong> in every column.</li>
+<li>Fully connected would learn 15 weights. Convolution learns 3.</li>
+</ul>
+</section>
+<section id="a-convolutional-layer" class="slide level2">
+<h2>A convolutional layer</h2>
+<p><img data-src="media/nn_conv1.png" class="" height="300"></p>
+<ul>
+<li>8 kernels of 3 × 3, all learned. Each gives one output image: a <strong>channel</strong>.</li>
+<li>Input 1 × 28 × 28 → output 8 × 28 × 28 (padding keeps the size). Then ReLU.</li>
+<li>There are <span class="math inline">\(8 \times (3 \times 3 + 1) = 80\)</span> parameters, with 9 weights and one bias per kernel.</li>
+</ul>
+</section>
+<section id="max-pooling" class="slide level2">
+<h2>Max pooling</h2>
+<p><img data-src="media/nn_pool.png" class="" height="240"></p>
+<ul>
+<li>We keep the largest value of each 2 × 2 block, so the width and the height become half.</li>
+<li>8 × 28 × 28 becomes 8 × 14 × 14. Pooling has no parameters, so there is nothing to learn.</li>
+<li>The image gets smaller, so the next kernels see a larger part of the digit.</li>
+</ul>
+</section>
+<section id="a-second-convolutional-layer" class="slide level2">
+<h2>A second convolutional layer</h2>
+<p><img data-src="media/nn_kernel_8x3x3.svg" class="" height="320"></p>
+<ul>
+<li>Its input has 8 channels, so each kernel is 8 × 3 × 3. It reads all 8 channels and adds everything to <strong>one</strong> number.</li>
+<li>16 kernels → 16 channels: 8 × 14 × 14 → 16 × 14 × 14.</li>
+<li>Parameters: <span class="math inline">\(16 \times (8 \times 3 \times 3 + 1) = 1{,}168\)</span>.</li>
+</ul>
+</section>
+<section id="putting-the-whole-network-together" class="slide level2">
+<h2>Putting the whole network together</h2>
+<p><img data-src="media/nn_mnist_diagram.svg" class="" height="370"></p>
+<ul>
+<li>Convolution, ReLU and pooling twice; then two fully connected layers, as before.</li>
+<li>Flatten: the 16 × 7 × 7 numbers become one vector of 784.</li>
+</ul>
+</section>
+<section id="inside-the-network" class="slide level2">
+<h2>Inside the network</h2>
+<p><img data-src="media/nn_shapes.png" class="" height="270"></p>
+<ul>
+<li>In each block there are more channels and smaller images. The network goes from pixels to questions like "is there a curve at the top left?".</li>
+</ul>
+</section>
+<section id="shapes-and-parameters" class="slide level2">
+<h2>Shapes and parameters</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Layer</th>
+<th>Input</th>
+<th>Output</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Conv 1: 8 kernels 3 × 3</td>
+<td>1 × 28 × 28</td>
+<td>8 × 28 × 28</td>
+<td>8 × (3·3·1 + 1) = 80</td>
+</tr>
+<tr class="even">
+<td>MaxPool 2 × 2</td>
+<td>8 × 28 × 28</td>
+<td>8 × 14 × 14</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>Conv 2: 16 kernels 3 × 3</td>
+<td>8 × 14 × 14</td>
+<td>16 × 14 × 14</td>
+<td>16 × (3·3·8 + 1) = 1,168</td>
+</tr>
+<tr class="even">
+<td>MaxPool 2 × 2</td>
+<td>16 × 14 × 14</td>
+<td>16 × 7 × 7</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>Flatten</td>
+<td>16 × 7 × 7</td>
+<td>784</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Fully connected</td>
+<td>784</td>
+<td>128</td>
+<td>784 · 128 + 128 = 100,480</td>
+</tr>
+<tr class="odd">
+<td>Fully connected</td>
+<td>128</td>
+<td>10</td>
+<td>128 · 10 + 10 = 1,290</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Convolution: kernels × (k · k · input channels + 1). Fully connected: inputs · outputs + outputs.</li>
+<li>103,018 in all, 97% of them in the first fully connected layer.</li>
+</ul>
+</section>
+<section id="how-far-does-a-pixel-see" class="slide level2">
+<h2>How far does a pixel see?</h2>
+<p><img data-src="media/nn_receptive.png" class="" height="280"></p>
+<ul>
+<li>After one 3 × 3 convolution, each pixel depends on 3 × 3 input pixels. After two: 5 × 5. After three: 7 × 7.</li>
+<li>Pooling doubles it. Deep in the network, one pixel depends on most of the digit.</li>
+</ul>
+</section>
+<section id="in-code-to-read" class="slide level2">
+<h2>In code (to read)</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb75"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb75-1"><a href="" aria-hidden="true" tabindex="-1"></a><span class="va">self</span>.block1 <span class="op">=</span> nn.Sequential(</span>
+<span id="cb75-2"><a href="" aria-hidden="true" tabindex="-1"></a>    nn.Conv2d(in_channels<span class="op">=</span><span class="dv">1</span>, out_channels<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb75-3"><a href="" aria-hidden="true" tabindex="-1"></a>              kernel_size<span class="op">=</span><span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>),        <span class="co"># 1 x 28 x 28 -&gt; 8 x 28 x 28</span></span>
+<span id="cb75-4"><a href="" aria-hidden="true" tabindex="-1"></a>    nn.ReLU(),</span>
+<span id="cb75-5"><a href="" aria-hidden="true" tabindex="-1"></a>    nn.MaxPool2d(kernel_size<span class="op">=</span><span class="dv">2</span>, stride<span class="op">=</span><span class="dv">2</span>)       <span class="co"># -&gt; 8 x 14 x 14</span></span>
+<span id="cb75-6"><a href="" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Each line is one box of the diagram. PyTorch computes the gradients by itself.</li>
+</ul>
+</section>
+<section id="result" class="slide level2">
+<h2>Result</h2>
+<ul>
+<li>Correct on 98.7% of the 10,000 test digits: 128 mistakes.</li>
+</ul>
+<p><img data-src="media/nn_mistakes.png" class="" height="200"></p>
+<ul>
+<li>Some mistakes are hard for people too. The percentage: how sure the network was.</li>
+</ul>
+</section></section>
+<section>
+<section id="data-augmentation" class="title-slide slide level1 center">
+<h1>Data augmentation</h1>
+
+</section>
+<section id="more-examples-for-free" class="slide level2">
+<h2>More examples, for free</h2>
+<p><img data-src="media/nn_augment.png" class="" height="230"></p>
+<ul>
+<li>During training, we change each image a little, at random. We rotate it by up to 10° and shift it by up to 3 pixels.</li>
+<li>These are the warps of the geometry section. Every epoch the network sees new versions.</li>
+<li>We only make changes that keep the label. A mirrored 2 is not a 2, but a mirrored cat is still a cat.</li>
+</ul>
+</section>
+<section id="augmentation-result" class="slide level2">
+<h2>Augmentation: result</h2>
+<p><img data-src="media/nn_shift.png" class="" height="300"></p>
+<ul>
+<li>Trained with shifts, the same network keeps 98.4% at 2 pixels, and 83.7% at 4.</li>
+<li>The network and its number of parameters are the same. Only the training images changed.</li>
+</ul>
+</section>
+<section id="training-data-and-test-data" class="slide level2">
+<h2>Training data and test data</h2>
+<ul>
+<li>The test images are never used for learning: they show how the network does on <strong>new</strong> images.</li>
+<li>A network can memorize its training images and still fail on new ones: <strong>overfitting</strong>.</li>
+<li>More data (or augmentation) helps against it.</li>
+</ul>
+</section></section>
+<section>
+<section id="after-cnns" class="title-slide slide level1 center">
+<h1>After CNNs</h1>
+
+</section>
+<section id="bigger-cnns" class="slide level2">
+<h2>Bigger CNNs</h2>
+<ul>
+<li>Color photos: the input has 3 channels (R, G, B), so the first kernels are 3 × 3 × 3.</li>
+<li>2012, AlexNet: about 60 million parameters, 1.2 million photos of 1,000 kinds of objects. The start of deep learning in images.</li>
+<li>2015, ResNet: up to 152 layers. Each block <strong>adds</strong> its result to its input, so very deep networks can still be trained.</li>
+<li>Same building blocks: convolution, ReLU, pooling, a few fully connected layers.</li>
+</ul>
+</section>
+<section id="transformers-the-image-as-patches" class="slide level2">
+<h2>Transformers: the image as patches</h2>
+<p><img data-src="media/nn_patches.png" class="" height="300"></p>
+<ul>
+<li>Vision Transformer (ViT, 2020): cut the image into patches, turn each patch into a vector (a <strong>token</strong>), like words in a sentence.</li>
+<li>The same kind of network as in language models (ChatGPT and others).</li>
+</ul>
+</section>
+<section id="attention" class="slide level2">
+<h2>Attention</h2>
+<ul>
+<li>A convolution mixes each pixel with its <strong>fixed</strong> neighbors, with <strong>fixed</strong> weights.</li>
+<li><strong>Attention:</strong> each patch looks at <strong>all</strong> the other patches, and computes from their content how much to take from each one.</li>
+<li>So from the first layer, a patch of a petal can use a patch on the other side of the flower.</li>
+<li>Needs much more training data than a CNN. Today both are used: transformers in the largest models, CNNs where speed and small size matter (phones, cameras).</li>
+</ul>
+</section>
+<section id="creating-images-diffusion" class="slide level2">
+<h2>Creating images: diffusion</h2>
+<p><img data-src="media/nn_diffusion.png" class="" height="230"></p>
+<ul>
+<li>In training, we add noise to millions of images and teach a network to <strong>remove a little noise</strong>.</li>
+<li>To create an image, we start from pure noise and remove a little noise many times, until an image appears.</li>
+<li>A text description guides each step ("a sunflower by the sea"). The denoising network: first CNNs, now often transformers.</li>
+</ul>
+</section>
+<section id="training-and-inference" class="slide level2">
+<h2>Training and inference</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th></th>
+<th>Training</th>
+<th>Inference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>What happens</td>
+<td>the weights change</td>
+<td>the weights are fixed</td>
+</tr>
+<tr class="even">
+<td>Input</td>
+<td>many labeled images, many times</td>
+<td>one new image</td>
+</tr>
+<tr class="odd">
+<td>Output</td>
+<td>a file of weights</td>
+<td>a digit</td>
+</tr>
+<tr class="even">
+<td>Cost</td>
+<td>minutes to weeks</td>
+<td>milliseconds</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The learned weights are saved to a file, and loaded later to classify new images.</li>
+<li>A <strong>GPU</strong> does thousands of multiplications at once, so training is much faster on it.</li>
+</ul>
+</section>
+<section id="what-stays-the-same" class="slide level2">
+<h2>What stays the same</h2>
+<ul>
+<li>Weighted sums: a kernel, a neuron, an attention step.</li>
+<li>The weights are learned from examples, by gradient descent on a loss.</li>
+<li>Images are arrays of numbers, and the cost is in the multiplications: the reason for NumPy, and for GPUs.</li>
+</ul>
 
 </section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
-<p>Digital Image Processing · updated 2026-12-22 18:25</p>
+<p>Digital Image Processing · updated 2026-12-29 17:22</p>
 </div>
 </div></div>
 
@@ -3094,6 +6178,66 @@ G_y = \begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &am
           RevealZoom
         ]
       });
+    </script>
+    <!-- Click a figure to see it full screen: the wheel zooms (around the mouse), dragging moves it, a click or Esc closes.
+         Used by image-processing-slides.md (include-after-body). -->
+    <style>
+      .reveal .slides img { cursor: zoom-in; }
+      #zoom-overlay { position: fixed; inset: 0; z-index: 1000; background: #fff;
+                      display: none; overflow: hidden; cursor: grab; }
+      #zoom-overlay.open { display: block; }
+      #zoom-overlay img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; max-height: none;
+                          user-select: none; -webkit-user-drag: none; }
+      #zoom-overlay .zoom-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+                                 font: 16px sans-serif; color: #888; }
+    </style>
+    <div id="zoom-overlay"><img alt=""><div class="zoom-hint">wheel: zoom · drag: move · click or Esc: close</div></div>
+    <script>
+    (function () {
+      const overlay = document.getElementById("zoom-overlay");
+      const big = overlay.querySelector("img");
+      let scale = 1, x = 0, y = 0, drag = null, moved = false;
+
+      function show() { big.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; }
+
+      function open(src) {
+        big.onload = () => {
+          // natural size; SVGs without a width get the window width
+          const w = big.naturalWidth || innerWidth, h = big.naturalHeight || innerHeight;
+          big.style.width = w + "px"; big.style.height = h + "px";
+          scale = 0.95 * Math.min(innerWidth / w, innerHeight / h);
+          x = (innerWidth - w * scale) / 2; y = (innerHeight - h * scale) / 2;
+          show();
+        };
+        big.src = src;
+        overlay.classList.add("open");
+      }
+      function close() { overlay.classList.remove("open"); }
+
+      document.querySelectorAll(".reveal .slides img").forEach(img =>
+        img.addEventListener("click", e => { e.stopPropagation(); open(img.currentSrc || img.src); }));
+
+      overlay.addEventListener("wheel", e => {
+        e.preventDefault();
+        const k = Math.exp(-e.deltaY * 0.0015);
+        x = e.clientX - (e.clientX - x) * k; y = e.clientY - (e.clientY - y) * k;   // keep the point under the mouse
+        scale *= k; show();
+      }, { passive: false });
+      overlay.addEventListener("pointerdown", e => { drag = { px: e.clientX, py: e.clientY, x, y }; moved = false; });
+      overlay.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+        if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+        x = drag.x + dx; y = drag.y + dy; show();
+      });
+      overlay.addEventListener("pointerup", () => { drag = null; if (!moved) close(); });
+      // Esc closes; while open, keys don't reach reveal.js (no slide change, no overview)
+      document.addEventListener("keydown", e => {
+        if (!overlay.classList.contains("open")) return;
+        e.stopImmediatePropagation(); e.preventDefault();
+        if (e.key === "Escape") close();
+      }, true);
+    })();
     </script>
     <script id="quarto-html-after-body" type="application/javascript">
       window.document.addEventListener("DOMContentLoaded", function (event) {
