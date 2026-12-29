@@ -159,7 +159,7 @@ window.Quarto = {
   </ul></li>
   <li><a href="#רשתות-נוירונים" id="toc-רשתות-נוירונים" class="nav-link" data-scroll-target="#רשתות-נוירונים">רשתות נוירונים</a>
   <ul class="collapse">
-  <li><a href="#תרגיל-20-צעד-של-perceptron-ושכבה-קטנה" id="toc-תרגיל-20-צעד-של-perceptron-ושכבה-קטנה" class="nav-link" data-scroll-target="#תרגיל-20-צעד-של-perceptron-ושכבה-קטנה">תרגיל 20 – צעד של perceptron ושכבה קטנה</a></li>
+  <li><a href="#תרגיל-20-קו-ישר-שמפריד-בין-מחלקות-וה-loss-שלו" id="toc-תרגיל-20-קו-ישר-שמפריד-בין-מחלקות-וה-loss-שלו" class="nav-link" data-scroll-target="#תרגיל-20-קו-ישר-שמפריד-בין-מחלקות-וה-loss-שלו">תרגיל 20 – קו ישר שמפריד בין מחלקות, וה-loss שלו</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -187,7 +187,7 @@ window.Quarto = {
 </header>
 
 
-<p><strong>עודכן לאחרונה: 22.12.2026</strong></p>
+<p><strong>עודכן לאחרונה: 29.12.2026</strong></p>
 <p>התרגילים של הקורס ירוכזו בקובץ הזה. המטלות ב-moodle יהיו מתוך הקובץ הזה (למשל "תרגילים 1–6").</p>
 <p>הקובץ יעודכן במהלך הסמסטר.</p>
 <section id="הנחיות-כלליות" class="level1">
@@ -768,121 +768,111 @@ window.Quarto = {
 </section>
 <section id="רשתות-נוירונים" class="level1">
 <h1>רשתות נוירונים</h1>
-<section id="תרגיל-20-צעד-של-perceptron-ושכבה-קטנה" class="level2">
-<h2 class="anchored" data-anchor-id="תרגיל-20-צעד-של-perceptron-ושכבה-קטנה">תרגיל 20 – צעד של perceptron ושכבה קטנה</h2>
-<p>את התשובות המילוליות ואת החישובים ביד כתבי בקובץ <code>ex20.docx</code> (או <code>ex20.md</code>). את התוכנית בקובץ <code>ex20.py</code>.</p>
-<p>בתרגיל הזה כל שורה של X היא דוגמה אחת, וכל עמודה היא מאפיין (feature) אחד. אין צורך לגזור. בחישובים ביד מותר להשתמש במחשבון, ומספיקות שתי ספרות אחרי הנקודה.</p>
-<ol type="1">
-<li><p>בסעיף זה נחשב ביד את התחזית של perceptron על שלוש דוגמאות, ואת ה-loss שלו:</p>
-<p>נתונות שלוש נקודות, התשובה הנכונה y של כל אחת, המשקלים וה-bias:</p>
-<pre class="text"><code>point   x1  x2   y
-A        3   1   1
-B        1   1   0
-C        1   3   0
-
-w1 = 1,  w2 = 1,  b = -3</code></pre>
-<p>לכל נקודה מחשבים:</p>
+<section id="תרגיל-20-קו-ישר-שמפריד-בין-מחלקות-וה-loss-שלו" class="level2">
+<h2 class="anchored" data-anchor-id="תרגיל-20-קו-ישר-שמפריד-בין-מחלקות-וה-loss-שלו">תרגיל 20 – קו ישר שמפריד בין מחלקות, וה-loss שלו</h2>
+<p>את התשובות המילוליות של תרגיל זה כתבי בקובץ <code>ex20.docx</code> (או <code>ex20.md</code>). את התוכנית בקובץ <code>ex20.py</code>.</p>
+<p>בתרגיל הזה נתונות שמונה נקודות משתי מחלקות. כל שורה של X היא נקודה אחת, וכל עמודה היא מאפיין (feature) אחד.</p>
+<p><img src="images/ex20_points.png" class="img-fluid" style="width:60.0%"></p>
+<p>התחילי את התוכנית כך:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="co"># points A, B, C, D (class 0) and E, F, G, H (class 1)</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.array([[<span class="dv">1</span>, <span class="dv">1</span>], [<span class="dv">2</span>, <span class="dv">1</span>], [<span class="dv">1</span>, <span class="dv">3</span>], [<span class="dv">4</span>, <span class="dv">3</span>],</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>              [<span class="dv">3</span>, <span class="dv">3</span>], [<span class="dv">5</span>, <span class="dv">4</span>], [<span class="dv">5</span>, <span class="dv">2</span>], [<span class="dv">3</span>, <span class="dv">5</span>]])</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>])</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sigmoid(z):</span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>z))</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>קו נקבע על ידי שני משקלים ו-bias, ולכל נקודה מחשבים:</p>
 <p><span class="math display">\[z = w_1 x_1 + w_2 x_2 + b \qquad \hat{y} = \sigma(z) = \frac{1}{1 + e^{-z}}\]</span></p>
 <p><span class="math display">\[L = - y \log \hat{y} - (1 - y) \log (1 - \hat{y})\]</span></p>
-<p>ה-log הוא הלוגריתם הטבעי (במחשבון: <code>ln</code>).</p>
+<p>ה-perceptron בוחר במחלקה 1 כאשר <code dir="ltr">ŷ &gt; 0.5</code>. ה-loss של קו הוא הממוצע של L על כל הנקודות. ה-log הוא הלוגריתם הטבעי, כמו <code dir="ltr">np.log</code>.</p>
+<ol type="1">
+<li><p>בסעיף זה נחשב ביד את התחזית וה-loss של נקודה אחת, כדי להבין את הנוסחאות:</p>
+<p>נתון הקו <code dir="ltr">w = (1, 1), b = -5.5</code>.</p>
+<p>חשבי ביד (עם מחשבון), וכתבי בקובץ התשובות את z, את <code dir="ltr">ŷ</code>, את המחלקה שנבחרת ואת ה-loss של הנקודה D. בדקי את התוצאה אחרי שתכתבי את הקוד של סעיף 2.</p></li>
+<li><p>בסעיף זה נשווה בין כמה קווים על אותן נקודות:</p>
+<pre class="text"><code>line 1:  w = (1, -1),  b =  0
+line 2:  w = (0,  1),  b = -2.5
+line 3:  w = (1,  1),  b = -5.5
+line 4:  w = (1,  1),  b = -6.2</code></pre>
+<p>כתבי פונקציה <code dir="ltr">evaluate(w, b)</code>, בלי לולאה על הנקודות, שמחזירה את <code dir="ltr">ŷ</code> של כל הנקודות, את ה-loss של כל נקודה ואת מספר הטעויות.</p>
+<p>לכל אחד מהקווים:</p>
 <ul>
-<li>רכזי בטבלה, לכל נקודה: את z, את <code dir="ltr">ŷ</code>, את המחלקה שה-perceptron בוחר, ואת ה-loss.</li>
-<li>איזו נקודה הוא מסווג לא נכון? מה ה-loss שלה לעומת האחרות?</li>
-<li>חשבי את ה-loss הממוצע של שלוש הנקודות.</li>
-</ul></li>
-<li><p>בסעיף זה נבצע ביד צעד אחד של למידה:</p>
-<p>ה-gradient של ה-loss הממוצע, בנקודה שבה אנחנו נמצאים, נתון: מספר אחד לכל משקל, ואחד ל-bias.</p>
-<pre class="text"><code>g_w1 = 0.06,  g_w2 = 0.73,  g_b = 0.24</code></pre>
-<p>בצעד אחד מעדכנים כל מספר כך, עם learning rate <code dir="ltr">η = 0.5</code>:</p>
-<p><span class="math display">\[w_1 \leftarrow w_1 - \eta \, g_{w_1} \qquad w_2 \leftarrow w_2 - \eta \, g_{w_2} \qquad b \leftarrow b - \eta \, g_b\]</span></p>
-<ul>
-<li>חשבי את המשקלים ואת ה-bias החדשים.</li>
-<li>חשבי שוב את z, את <code dir="ltr">ŷ</code> ואת ה-loss של שלוש הנקודות, ואת ה-loss הממוצע.</li>
-<li>מה השתנה? כתבי לכל נקודה אם ה-loss שלה עלה או ירד, ומה קרה לממוצע.</li>
-</ul></li>
-<li><p>בסעיף זה נחשב ביד שכבה קטנה: שני מאפיינים ושלוש מחלקות:</p>
-<pre class="text"><code>X = [[3, 1],        labels = [0, 1]
-     [0, 2]]
-
-W = [[ 1,  0, -1],
-     [-1,  1,  0]]
-
-b = [0, -1, 2]</code></pre>
-<p>כל עמודה של W היא נוירון אחד, כלומר מחלקה אחת. מחשבים:</p>
-<p><span class="math display">\[Z = X W + b\]</span></p>
-<ul>
-<li>כתבי את ה-shape של X, של W ושל Z.</li>
-<li>חשבי את Z.</li>
-<li>חשבי בעזרת softmax את ההסתברויות של הדוגמה הראשונה:</li>
+<li>הדפיסי את <code dir="ltr">ŷ</code> ואת ה-loss של כל נקודה, את ה-loss הממוצע ואת מספר הטעויות.</li>
+<li>ציירי את הנקודות, בצבע לפי y, ואת הקו. ארבעת הציורים בחלון אחד. (על הקו <code dir="ltr">z = 0</code>. חלצי ממנו את x2 כפונקציה של x1.)</li>
 </ul>
-<p><span class="math display">\[p_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + e^{z_3}}\]</span></p>
-<ul>
-<li>איזו מחלקה נבחרה? מה ה-loss של הדוגמה, כלומר <code dir="ltr">-log(p)</code> של המחלקה הנכונה?</li>
-<li>כמה מספרים נלמדים (פרמטרים) יש בשכבה?</li>
-</ul></li>
-<li><p>בסעיף זה נבדוק את החישובים של ה-perceptron בעזרת NumPy:</p>
-<p>התחילי את התוכנית כך:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.array([[<span class="fl">3.0</span>, <span class="fl">1.0</span>], [<span class="fl">1.0</span>, <span class="fl">1.0</span>], [<span class="fl">1.0</span>, <span class="fl">3.0</span>]])</span>
-<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.array([<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>])</span>
-<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">1.0</span>])</span>
-<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> <span class="op">-</span><span class="fl">3.0</span></span>
-<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sigmoid(z):</span>
-<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>z))</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
-<p>כתבי פונקציה <code dir="ltr">mean_loss(w, b)</code>, בלי לולאה על הדוגמאות, שמחזירה את ה-loss הממוצע. הדפיסי את <code dir="ltr">ŷ</code> ואת ה-loss הממוצע, לפני הצעד מסעיף 2 ואחריו, והשווי לחישוב ביד.</p>
-<p>עכשיו נבדוק מאיפה מגיע ה-gradient: הגדילי רק את w1 ב-0.01, והדפיסי את המספר הבא:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># how much the loss changes, per unit change of w1</span></span>
-<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>(mean_loss(w <span class="op">+</span> np.array([<span class="fl">0.01</span>, <span class="dv">0</span>]), b) <span class="op">-</span> mean_loss(w, b)) <span class="op">/</span> <span class="fl">0.01</span></span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
-<p>עשי אותו דבר ל-w2 ול-b (בנקודת ההתחלה).</p>
+<p>אחר כך מצאי בעצמך קו חמישי, עם loss קטן ככל שתצליחי.</p>
 <p>בקובץ התשובות:</p>
 <ul>
-<li>השווי את שלושת המספרים ל-gradient שבסעיף 2.</li>
-<li>מה אומר מספר חיובי: אם מגדילים את המשקל, ה-loss עולה או יורד? לכן לאיזה כיוון משנים את המשקל?</li>
+<li>רכזי בטבלה את ה-loss הממוצע ואת מספר הטעויות של כל קו, גם של הקו שלך.</li>
+<li>בקו 3: לאיזו נקודה יש ה-loss הגדול ביותר, ולמה?</li>
+<li>השווי את קו 3 לקו 4: באיזה מהם יש פחות טעויות, ובאיזה ה-loss קטן יותר? הסבירי איך זה אפשרי.</li>
+<li>האם יש קו ישר בלי אף טעות? הסבירי בעזרת הציור.</li>
 </ul></li>
-<li><p>בסעיף זה נחשב את השכבה מסעיף 3 בעזרת NumPy:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> np.array([[<span class="dv">3</span>, <span class="dv">1</span>], [<span class="dv">0</span>, <span class="dv">2</span>]])</span>
-<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="dv">1</span>])</span>
-<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> np.array([[ <span class="dv">1</span>, <span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>],</span>
-<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>              [<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>,  <span class="dv">0</span>]])</span>
-<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>])</span>
-<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> X <span class="op">@</span> W <span class="op">+</span> b</span>
-<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>E <span class="op">=</span> np.exp(Z)</span>
-<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> E <span class="op">/</span> E.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
-<p>הוסיפי לתוכנית את הקוד הזה, והדפיסי את Z ואת P. אחר כך הדפיסי את הסכום של כל שורה ב-P, את המחלקה שנבחרה לכל דוגמה (בעזרת <code>argmax</code>), את ה-loss של כל דוגמה, ואת ה-loss הממוצע:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># for every row, the probability of its correct class</span></span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>P[np.arange(<span class="bu">len</span>(labels)), labels]</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<li><p>בסעיף זה נראה שאותו קו יכול לתת loss שונה:</p>
+<p>קחי את קו 3, והכפילי את w ואת b באותו מספר k, עבור <code dir="ltr">k = 0.5, 1, 2, 5, 10</code>. לכל k הדפיסי את ה-loss הממוצע, את מספר הטעויות, ואת <code dir="ltr">ŷ</code> של הנקודות.</p>
 <p>בקובץ התשובות:</p>
 <ul>
+<li>למה הקו ומספר הטעויות לא משתנים?</li>
+<li>מה קורה לערכים של <code dir="ltr">ŷ</code> כאשר k גדל?</li>
+<li>למה ב-k גדול ה-loss הממוצע גדול כל כך, אף שרוב הנקודות מסווגות נכון ובביטחון?</li>
+</ul></li>
+<li><p>בסעיף זה ניתן למחשב לשפר את הקו, צעד אחר צעד:</p>
+<p>כדי לדעת לאיזה כיוון לשנות את w1, מגדילים אותו מעט ובודקים איך השתנה ה-loss הממוצע:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># mean_loss(w, b): the mean loss of the line, using your evaluate</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="co"># how much the loss changes, per unit change of w1</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>h <span class="op">=</span> <span class="fl">0.01</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>g_w1 <span class="op">=</span> (mean_loss(w <span class="op">+</span> np.array([h, <span class="dv">0</span>]), b) <span class="op">-</span> mean_loss(w, b)) <span class="op">/</span> h</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>חשבי באותה דרך את <code dir="ltr">g_w2</code> ואת <code dir="ltr">g_b</code>. צעד אחד של למידה:</p>
+<p><span class="math display">\[w_1 \leftarrow w_1 - \eta \, g_{w_1} \qquad w_2 \leftarrow w_2 - \eta \, g_{w_2} \qquad b \leftarrow b - \eta \, g_b\]</span></p>
+<p>התחילי מקו 2, ובצעי 1000 צעדים עם <code dir="ltr">η = 0.5</code>. הדפיסי את w, את b, את ה-loss הממוצע ואת מספר הטעויות אחרי 0, 10, 100 ו-1000 צעדים, וציירי את הקו בכל אחד מארבעת המצבים האלה.</p>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>אם <code dir="ltr">g_w1</code> חיובי, האם מגדילים את w1 או מקטינים אותו? למה?</li>
+<li>איך השתנו ה-loss ומספר הטעויות? האם הם תמיד משתנים יחד?</li>
+</ul></li>
+<li><p>בסעיף זה נחשב שכבה קטנה, עם שני מאפיינים ושלוש מחלקות:</p>
+<p>כאן כל עמודה של W היא נוירון אחד, כלומר מחלקה אחת.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>X2 <span class="op">=</span> np.array([[<span class="dv">3</span>, <span class="dv">1</span>], [<span class="dv">0</span>, <span class="dv">2</span>]])</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="dv">1</span>])</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> np.array([[ <span class="dv">1</span>, <span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>],</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>              [<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>,  <span class="dv">0</span>]])</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>b2 <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>])</span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> X2 <span class="op">@</span> W <span class="op">+</span> b2</span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>E <span class="op">=</span> np.exp(Z)</span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> E <span class="op">/</span> E.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הוסיפי את הקוד לתוכנית, והדפיסי את Z ואת P. אחר כך הדפיסי את הסכום של כל שורה ב-P, את המחלקה שנבחרה לכל דוגמה (בעזרת <code>argmax</code>), את ה-loss של כל דוגמה ואת ה-loss הממוצע:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># for every row, the probability of its correct class</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>P[np.arange(<span class="bu">len</span>(labels)), labels]</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>בקובץ התשובות:</p>
+<ul>
+<li>מה ה-shape של X2, של W ושל Z? כמה מספרים נלמדים (פרמטרים) יש בשכבה?</li>
 <li>הסבירי למה כתוב <code dir="ltr">axis=1</code>. מה היה קורה עם <code dir="ltr">axis=0</code>?</li>
 <li>איזו דוגמה מסווגת לא נכון?</li>
 </ul></li>
 <li><p>בונוס: בסעיף זה ניתן לספרייה PyTorch לחשב את ה-gradient:</p>
 <p>התקנה (פעם אחת, ההורדה גדולה):</p>
 <pre class="text"><code>pip install torch</code></pre>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="co"># the same data and starting point as in part 4</span></span>
-<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> torch.tensor([[<span class="fl">3.0</span>, <span class="fl">1.0</span>], [<span class="fl">1.0</span>, <span class="fl">1.0</span>], [<span class="fl">1.0</span>, <span class="fl">3.0</span>]])</span>
-<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> torch.tensor([<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> torch.tensor([<span class="fl">1.0</span>, <span class="fl">1.0</span>], requires_grad<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> torch.tensor(<span class="op">-</span><span class="fl">3.0</span>, requires_grad<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>y_hat <span class="op">=</span> torch.sigmoid(X <span class="op">@</span> w <span class="op">+</span> b)</span>
-<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> torch.nn.functional.binary_cross_entropy(y_hat, y)</span>
-<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>loss.backward()</span>
-<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(loss.item(), w.grad, b.grad)</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
-<p>הדפיסי את ה-gradient, והשווי אותו למספרים מסעיף 4. אחר כך כתבי לולאה של 100 צעדים. בכל צעד:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>loss <span class="op">=</span> torch.nn.functional.binary_cross_entropy(torch.sigmoid(X <span class="op">@</span> w <span class="op">+</span> b), y)</span>
-<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>loss.backward()</span>
-<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():        <span class="co"># the update itself is not part of the loss</span></span>
-<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>    w <span class="op">-=</span> <span class="fl">0.5</span> <span class="op">*</span> w.grad</span>
-<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>    b <span class="op">-=</span> <span class="fl">0.5</span> <span class="op">*</span> b.grad</span>
-<span id="cb54-6"><a href="#cb54-6" aria-hidden="true" tabindex="-1"></a>    w.grad.zero_()           <span class="co"># otherwise the next backward() adds to it</span></span>
-<span id="cb54-7"><a href="#cb54-7" aria-hidden="true" tabindex="-1"></a>    b.grad.zero_()</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
-<p>הדפיסי את ה-loss כל 10 צעדים. את הלולאה התחילי עם w ו-b חדשים. בקובץ התשובות כתבי: כמה נקודות מסווגות נכון בסוף?</p></li>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>Xt <span class="op">=</span> torch.tensor(X, dtype<span class="op">=</span>torch.float32)</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>yt <span class="op">=</span> torch.tensor(y, dtype<span class="op">=</span>torch.float32)</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a><span class="co"># line 2</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> torch.tensor([<span class="fl">0.0</span>, <span class="fl">1.0</span>], requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>b <span class="op">=</span> torch.tensor(<span class="op">-</span><span class="fl">2.5</span>, requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1000</span>):</span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>    loss <span class="op">=</span> torch.nn.functional.binary_cross_entropy(torch.sigmoid(Xt <span class="op">@</span> w <span class="op">+</span> b), yt)</span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>    loss.backward()</span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():        <span class="co"># the update itself is not part of the loss</span></span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>        w <span class="op">-=</span> <span class="fl">0.5</span> <span class="op">*</span> w.grad</span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>        b <span class="op">-=</span> <span class="fl">0.5</span> <span class="op">*</span> b.grad</span>
+<span id="cb51-15"><a href="#cb51-15" aria-hidden="true" tabindex="-1"></a>        w.grad.zero_()           <span class="co"># otherwise the next backward() adds to it</span></span>
+<span id="cb51-16"><a href="#cb51-16" aria-hidden="true" tabindex="-1"></a>        b.grad.zero_()</span></code></pre></div><button title="העתק ללוח" class="code-copy-button"><i class="bi"></i></button></div>
+<p>הדפיסי את w, את b ואת ה-loss בסוף, והשווי אותם לתוצאה של סעיף 4.</p></li>
 </ol>
 </section>
 </section>

@@ -1,6 +1,6 @@
 # עיבוד תמונה – חוברת תרגילים
 
-**עודכן לאחרונה: 22.12.2026**
+**עודכן לאחרונה: 29.12.2026**
 
 התרגילים של הקורס ירוכזו בקובץ הזה. המטלות ב-moodle יהיו מתוך הקובץ הזה (למשל "תרגילים 1–6").
 
@@ -914,131 +914,125 @@ python warp_gui.py
 
 ## רשתות נוירונים
 
-### תרגיל 20 – צעד של perceptron ושכבה קטנה
+### תרגיל 20 – קו ישר שמפריד בין מחלקות, וה-loss שלו
 
-את התשובות המילוליות ואת החישובים ביד כתבי בקובץ `ex20.docx` (או `ex20.md`).
+את התשובות המילוליות של תרגיל זה כתבי בקובץ `ex20.docx` (או `ex20.md`).
 את התוכנית בקובץ `ex20.py`.
 
-בתרגיל הזה כל שורה של X היא דוגמה אחת, וכל עמודה היא מאפיין (feature) אחד.
-אין צורך לגזור. בחישובים ביד מותר להשתמש במחשבון, ומספיקות שתי ספרות אחרי הנקודה.
+בתרגיל הזה נתונות שמונה נקודות משתי מחלקות. כל שורה של X היא נקודה אחת, וכל עמודה היא מאפיין (feature) אחד.
 
-1. בסעיף זה נחשב ביד את התחזית של perceptron על שלוש דוגמאות, ואת ה-loss שלו:
+![](images/ex20_points.png){width=60%}
 
-   נתונות שלוש נקודות, התשובה הנכונה y של כל אחת, המשקלים וה-bias:
+התחילי את התוכנית כך:
 
-   ```text
-   point   x1  x2   y
-   A        3   1   1
-   B        1   1   0
-   C        1   3   0
+```python
+import numpy as np
+import matplotlib.pyplot as plt
 
-   w1 = 1,  w2 = 1,  b = -3
-   ```
+# points A, B, C, D (class 0) and E, F, G, H (class 1)
+X = np.array([[1, 1], [2, 1], [1, 3], [4, 3],
+              [3, 3], [5, 4], [5, 2], [3, 5]])
+y = np.array([0, 0, 0, 0, 1, 1, 1, 1])
 
-   לכל נקודה מחשבים:
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+```
 
-   $$z = w_1 x_1 + w_2 x_2 + b \qquad \hat{y} = \sigma(z) = \frac{1}{1 + e^{-z}}$$
+קו נקבע על ידי שני משקלים ו-bias, ולכל נקודה מחשבים:
 
-   $$L = - y \log \hat{y} - (1 - y) \log (1 - \hat{y})$$
+$$z = w_1 x_1 + w_2 x_2 + b \qquad \hat{y} = \sigma(z) = \frac{1}{1 + e^{-z}}$$
 
-   ה-log הוא הלוגריתם הטבעי (במחשבון: `ln`).
+$$L = - y \log \hat{y} - (1 - y) \log (1 - \hat{y})$$
 
-   - רכזי בטבלה, לכל נקודה: את z, את <code dir="ltr">ŷ</code>, את המחלקה שה-perceptron בוחר, ואת ה-loss.
-   - איזו נקודה הוא מסווג לא נכון? מה ה-loss שלה לעומת האחרות?
-   - חשבי את ה-loss הממוצע של שלוש הנקודות.
+ה-perceptron בוחר במחלקה 1 כאשר <code dir="ltr">ŷ &gt; 0.5</code>. ה-loss של קו הוא הממוצע של L על כל הנקודות.
+ה-log הוא הלוגריתם הטבעי, כמו <code dir="ltr">np.log</code>.
 
-2. בסעיף זה נבצע ביד צעד אחד של למידה:
+1. בסעיף זה נחשב ביד את התחזית וה-loss של נקודה אחת, כדי להבין את הנוסחאות:
 
-   ה-gradient של ה-loss הממוצע, בנקודה שבה אנחנו נמצאים, נתון:
-   מספר אחד לכל משקל, ואחד ל-bias.
+   נתון הקו <code dir="ltr">w = (1, 1), b = -5.5</code>.
 
-   ```text
-   g_w1 = 0.06,  g_w2 = 0.73,  g_b = 0.24
-   ```
+   חשבי ביד (עם מחשבון), וכתבי בקובץ התשובות את z, את <code dir="ltr">ŷ</code>, את המחלקה שנבחרת ואת ה-loss של הנקודה D.
+   בדקי את התוצאה אחרי שתכתבי את הקוד של סעיף 2.
 
-   בצעד אחד מעדכנים כל מספר כך, עם learning rate <code dir="ltr">η = 0.5</code>:
-
-   $$w_1 \leftarrow w_1 - \eta \, g_{w_1} \qquad w_2 \leftarrow w_2 - \eta \, g_{w_2} \qquad b \leftarrow b - \eta \, g_b$$
-
-   - חשבי את המשקלים ואת ה-bias החדשים.
-   - חשבי שוב את z, את <code dir="ltr">ŷ</code> ואת ה-loss של שלוש הנקודות, ואת ה-loss הממוצע.
-   - מה השתנה? כתבי לכל נקודה אם ה-loss שלה עלה או ירד, ומה קרה לממוצע.
-
-3. בסעיף זה נחשב ביד שכבה קטנה: שני מאפיינים ושלוש מחלקות:
+2. בסעיף זה נשווה בין כמה קווים על אותן נקודות:
 
    ```text
-   X = [[3, 1],        labels = [0, 1]
-        [0, 2]]
-
-   W = [[ 1,  0, -1],
-        [-1,  1,  0]]
-
-   b = [0, -1, 2]
+   line 1:  w = (1, -1),  b =  0
+   line 2:  w = (0,  1),  b = -2.5
+   line 3:  w = (1,  1),  b = -5.5
+   line 4:  w = (1,  1),  b = -6.2
    ```
 
-   כל עמודה של W היא נוירון אחד, כלומר מחלקה אחת. מחשבים:
+   כתבי פונקציה <code dir="ltr">evaluate(w, b)</code>, בלי לולאה על הנקודות, שמחזירה את <code dir="ltr">ŷ</code> של כל הנקודות, את ה-loss של כל נקודה ואת מספר הטעויות.
 
-   $$Z = X W + b$$
+   לכל אחד מהקווים:
 
-   - כתבי את ה-shape של X, של W ושל Z.
-   - חשבי את Z.
-   - חשבי בעזרת softmax את ההסתברויות של הדוגמה הראשונה:
+   - הדפיסי את <code dir="ltr">ŷ</code> ואת ה-loss של כל נקודה, את ה-loss הממוצע ואת מספר הטעויות.
+   - ציירי את הנקודות, בצבע לפי y, ואת הקו. ארבעת הציורים בחלון אחד.
+     (על הקו <code dir="ltr">z = 0</code>. חלצי ממנו את x2 כפונקציה של x1.)
 
-   $$p_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + e^{z_3}}$$
-
-   - איזו מחלקה נבחרה? מה ה-loss של הדוגמה, כלומר <code dir="ltr">-log(p)</code> של המחלקה הנכונה?
-   - כמה מספרים נלמדים (פרמטרים) יש בשכבה?
-
-4. בסעיף זה נבדוק את החישובים של ה-perceptron בעזרת NumPy:
-
-   התחילי את התוכנית כך:
-
-   ```python
-   import numpy as np
-
-   X = np.array([[3.0, 1.0], [1.0, 1.0], [1.0, 3.0]])
-   y = np.array([1, 0, 0])
-   w = np.array([1.0, 1.0])
-   b = -3.0
-
-   def sigmoid(z):
-       return 1 / (1 + np.exp(-z))
-   ```
-
-   כתבי פונקציה <code dir="ltr">mean_loss(w, b)</code>, בלי לולאה על הדוגמאות, שמחזירה את ה-loss הממוצע.
-   הדפיסי את <code dir="ltr">ŷ</code> ואת ה-loss הממוצע, לפני הצעד מסעיף 2 ואחריו, והשווי לחישוב ביד.
-
-   עכשיו נבדוק מאיפה מגיע ה-gradient: הגדילי רק את w1 ב-0.01, והדפיסי את המספר הבא:
-
-   ```python
-   # how much the loss changes, per unit change of w1
-   (mean_loss(w + np.array([0.01, 0]), b) - mean_loss(w, b)) / 0.01
-   ```
-
-   עשי אותו דבר ל-w2 ול-b (בנקודת ההתחלה).
+   אחר כך מצאי בעצמך קו חמישי, עם loss קטן ככל שתצליחי.
 
    בקובץ התשובות:
 
-   - השווי את שלושת המספרים ל-gradient שבסעיף 2.
-   - מה אומר מספר חיובי: אם מגדילים את המשקל, ה-loss עולה או יורד? לכן לאיזה כיוון משנים את המשקל?
+   - רכזי בטבלה את ה-loss הממוצע ואת מספר הטעויות של כל קו, גם של הקו שלך.
+   - בקו 3: לאיזו נקודה יש ה-loss הגדול ביותר, ולמה?
+   - השווי את קו 3 לקו 4: באיזה מהם יש פחות טעויות, ובאיזה ה-loss קטן יותר? הסבירי איך זה אפשרי.
+   - האם יש קו ישר בלי אף טעות? הסבירי בעזרת הציור.
 
-5. בסעיף זה נחשב את השכבה מסעיף 3 בעזרת NumPy:
+3. בסעיף זה נראה שאותו קו יכול לתת loss שונה:
+
+   קחי את קו 3, והכפילי את w ואת b באותו מספר k, עבור <code dir="ltr">k = 0.5, 1, 2, 5, 10</code>.
+   לכל k הדפיסי את ה-loss הממוצע, את מספר הטעויות, ואת <code dir="ltr">ŷ</code> של הנקודות.
+
+   בקובץ התשובות:
+
+   - למה הקו ומספר הטעויות לא משתנים?
+   - מה קורה לערכים של <code dir="ltr">ŷ</code> כאשר k גדל?
+   - למה ב-k גדול ה-loss הממוצע גדול כל כך, אף שרוב הנקודות מסווגות נכון ובביטחון?
+
+4. בסעיף זה ניתן למחשב לשפר את הקו, צעד אחר צעד:
+
+   כדי לדעת לאיזה כיוון לשנות את w1, מגדילים אותו מעט ובודקים איך השתנה ה-loss הממוצע:
 
    ```python
-   X = np.array([[3, 1], [0, 2]])
+   # mean_loss(w, b): the mean loss of the line, using your evaluate
+   # how much the loss changes, per unit change of w1
+   h = 0.01
+   g_w1 = (mean_loss(w + np.array([h, 0]), b) - mean_loss(w, b)) / h
+   ```
+
+   חשבי באותה דרך את <code dir="ltr">g_w2</code> ואת <code dir="ltr">g_b</code>. צעד אחד של למידה:
+
+   $$w_1 \leftarrow w_1 - \eta \, g_{w_1} \qquad w_2 \leftarrow w_2 - \eta \, g_{w_2} \qquad b \leftarrow b - \eta \, g_b$$
+
+   התחילי מקו 2, ובצעי 1000 צעדים עם <code dir="ltr">η = 0.5</code>.
+   הדפיסי את w, את b, את ה-loss הממוצע ואת מספר הטעויות אחרי 0, 10, 100 ו-1000 צעדים,
+   וציירי את הקו בכל אחד מארבעת המצבים האלה.
+
+   בקובץ התשובות:
+
+   - אם <code dir="ltr">g_w1</code> חיובי, האם מגדילים את w1 או מקטינים אותו? למה?
+   - איך השתנו ה-loss ומספר הטעויות? האם הם תמיד משתנים יחד?
+
+5. בסעיף זה נחשב שכבה קטנה, עם שני מאפיינים ושלוש מחלקות:
+
+   כאן כל עמודה של W היא נוירון אחד, כלומר מחלקה אחת.
+
+   ```python
+   X2 = np.array([[3, 1], [0, 2]])
    labels = np.array([0, 1])
    W = np.array([[ 1, 0, -1],
                  [-1, 1,  0]])
-   b = np.array([0, -1, 2])
+   b2 = np.array([0, -1, 2])
 
-   Z = X @ W + b
+   Z = X2 @ W + b2
    E = np.exp(Z)
    P = E / E.sum(axis=1, keepdims=True)
    ```
 
-   הוסיפי לתוכנית את הקוד הזה, והדפיסי את Z ואת P.
-   אחר כך הדפיסי את הסכום של כל שורה ב-P, את המחלקה שנבחרה לכל דוגמה (בעזרת `argmax`),
-   את ה-loss של כל דוגמה, ואת ה-loss הממוצע:
+   הוסיפי את הקוד לתוכנית, והדפיסי את Z ואת P. אחר כך הדפיסי את הסכום של כל שורה ב-P, את המחלקה שנבחרה לכל דוגמה (בעזרת `argmax`),
+   את ה-loss של כל דוגמה ואת ה-loss הממוצע:
 
    ```python
    # for every row, the probability of its correct class
@@ -1047,6 +1041,7 @@ python warp_gui.py
 
    בקובץ התשובות:
 
+   - מה ה-shape של X2, של W ושל Z? כמה מספרים נלמדים (פרמטרים) יש בשכבה?
    - הסבירי למה כתוב <code dir="ltr">axis=1</code>. מה היה קורה עם <code dir="ltr">axis=0</code>?
    - איזו דוגמה מסווגת לא נכון?
 
@@ -1061,30 +1056,20 @@ python warp_gui.py
    ```python
    import torch
 
-   # the same data and starting point as in part 4
-   X = torch.tensor([[3.0, 1.0], [1.0, 1.0], [1.0, 3.0]])
-   y = torch.tensor([1.0, 0.0, 0.0])
-   w = torch.tensor([1.0, 1.0], requires_grad=True)
-   b = torch.tensor(-3.0, requires_grad=True)
+   Xt = torch.tensor(X, dtype=torch.float32)
+   yt = torch.tensor(y, dtype=torch.float32)
+   # line 2
+   w = torch.tensor([0.0, 1.0], requires_grad=True)
+   b = torch.tensor(-2.5, requires_grad=True)
 
-   y_hat = torch.sigmoid(X @ w + b)
-   loss = torch.nn.functional.binary_cross_entropy(y_hat, y)
-   loss.backward()
-   print(loss.item(), w.grad, b.grad)
+   for step in range(1000):
+       loss = torch.nn.functional.binary_cross_entropy(torch.sigmoid(Xt @ w + b), yt)
+       loss.backward()
+       with torch.no_grad():        # the update itself is not part of the loss
+           w -= 0.5 * w.grad
+           b -= 0.5 * b.grad
+           w.grad.zero_()           # otherwise the next backward() adds to it
+           b.grad.zero_()
    ```
 
-   הדפיסי את ה-gradient, והשווי אותו למספרים מסעיף 4.
-   אחר כך כתבי לולאה של 100 צעדים. בכל צעד:
-
-   ```python
-   loss = torch.nn.functional.binary_cross_entropy(torch.sigmoid(X @ w + b), y)
-   loss.backward()
-   with torch.no_grad():        # the update itself is not part of the loss
-       w -= 0.5 * w.grad
-       b -= 0.5 * b.grad
-       w.grad.zero_()           # otherwise the next backward() adds to it
-       b.grad.zero_()
-   ```
-
-   הדפיסי את ה-loss כל 10 צעדים. את הלולאה התחילי עם w ו-b חדשים.
-   בקובץ התשובות כתבי: כמה נקודות מסווגות נכון בסוף?
+   הדפיסי את w, את b ואת ה-loss בסוף, והשווי אותם לתוצאה של סעיף 4.
